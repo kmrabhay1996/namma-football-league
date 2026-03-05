@@ -63,11 +63,20 @@
     }
     .logo-img-wrap {
       margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
     }
     .logo-img-wrap img {
-      height: 48px;
+      height: 44px;
       object-fit: contain;
       filter: drop-shadow(0 0 12px rgba(243,156,18,0.4));
+    }
+    .logo-divider {
+      width: 1px;
+      height: 36px;
+      background: rgba(243,156,18,0.3);
     }
 
     /* ── Form elements ── */
@@ -236,7 +245,7 @@
     }
 
     #hud {
-      width: 900px;
+      width: 1100px;
       max-width: 95vw;
       display: flex;
       align-items: center;
@@ -359,9 +368,11 @@
     <div class="card">
       <div class="logo-header">
         <div class="logo-img-wrap">
-          <img id="menu-logo" src="/assets/Century Logo_White.png" alt="Century" onerror="this.style.display='none'">
+          <img src="/assets/Century Logo_White.png" alt="Century" onerror="this.style.display='none'">
+          <div class="logo-divider"></div>
+          <img src="/assets/bfc-logo.png" alt="BFC" onerror="this.style.display='none'" style="height:40px;">
         </div>
-        <div class="brand">Century Realty</div>
+        <div class="brand">Century Realty × BFC</div>
         <h1>Mini Football</h1>
         <div class="sub">Office WiFi Multiplayer</div>
       </div>
@@ -369,16 +380,8 @@
       <div id="main-error" class="error-msg"></div>
 
       <div class="field-group">
-        <label>Select Your Player</label>
-        <select id="sel-name">
-          <option value="">— Pick a player —</option>
-          <option value="Sunil Chhetri">Sunil Chhetri</option>
-          <option value="Gurpreet Sandhu">Gurpreet Sandhu</option>
-          <option value="Udanta Singh">Udanta Singh</option>
-          <option value="Sandesh Jhingan">Sandesh Jhingan</option>
-          <option value="Anirudh Thapa">Anirudh Thapa</option>
-          <option value="Lallianzuala Chhangte">Lallianzuala Chhangte</option>
-        </select>
+        <label>Your Name</label>
+        <input type="text" id="inp-name" maxlength="20" placeholder="Enter your name" autocomplete="off" spellcheck="false">
       </div>
 
       <div class="field-group">
