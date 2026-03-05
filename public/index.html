@@ -32,11 +32,38 @@
       background: linear-gradient(145deg, #131c35, #0d1527);
       border: 1px solid rgba(243,156,18,0.25);
       border-radius: 18px;
-      padding: 36px 44px;
-      width: 420px;
-      max-width: 95vw;
+      padding: 32px 36px;
+      width: 480px;
+      max-width: 96vw;
       box-shadow: 0 8px 40px rgba(0,0,0,0.5), 0 0 60px rgba(243,156,18,0.04);
     }
+
+    /* ── Two-column action area ── */
+    .action-cols {
+      display: flex;
+      gap: 12px;
+      margin-top: 6px;
+    }
+    .action-col {
+      flex: 1;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 14px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .col-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: rgba(255,255,255,0.45);
+      text-transform: uppercase;
+      text-align: center;
+    }
+    .action-col .btn { margin-top: auto; }
+    .action-col .field-group { margin-bottom: 0; }
 
     .logo-header {
       text-align: center;
@@ -143,15 +170,7 @@
     .btn + .btn { margin-top: 10px; }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
 
-    .divider {
-      display: flex; align-items: center; gap: 12px;
-      margin: 20px 0; color: rgba(255,255,255,0.3); font-size: 12px;
-    }
-    .divider::before, .divider::after {
-      content: ''; flex: 1; height: 1px; background: rgba(255,255,255,0.1);
-    }
-
-    /* ── Error message ── */
+/* ── Error message ── */
     .error-msg {
       background: rgba(231,76,60,0.15);
       border: 1px solid rgba(231,76,60,0.4);
@@ -418,32 +437,40 @@
 
       <div id="main-error" class="error-msg"></div>
 
-      <div class="field-group">
+      <!-- ── Name — shared by both create & join ── -->
+      <div class="field-group" style="margin-bottom:16px;">
         <label>Your Name</label>
         <input type="text" id="inp-name" maxlength="20" placeholder="Enter your name" autocomplete="off" spellcheck="false">
       </div>
 
-      <div class="field-group">
-        <label>Match Mode</label>
-        <select id="sel-mode">
-          <option value="2">1 vs 1  (2 players)</option>
-          <option value="4" selected>2 vs 2  (4 players)</option>
-          <option value="6">3 vs 3  (6 players)</option>
-        </select>
+      <!-- ── Two-column: Create | Join ── -->
+      <div class="action-cols">
+
+        <div class="action-col">
+          <div class="col-title">⚽ Create Room</div>
+          <div class="field-group">
+            <label>Match Mode</label>
+            <select id="sel-mode">
+              <option value="2">1 vs 1</option>
+              <option value="4" selected>2 vs 2</option>
+              <option value="6">3 vs 3</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" id="btn-create">Create Room</button>
+        </div>
+
+        <div class="action-col">
+          <div class="col-title">🔗 Join Room</div>
+          <div class="field-group">
+            <label>Room Code</label>
+            <input type="text" id="inp-code" maxlength="4" placeholder="XXXX" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:8px;text-align:center;font-size:22px;font-weight:800;">
+          </div>
+          <button class="btn btn-secondary" id="btn-join">Join Room</button>
+        </div>
+
       </div>
 
-      <button class="btn btn-primary" id="btn-create">⚽ Create Room</button>
-
-      <div class="divider">or join existing</div>
-
-      <div class="field-group">
-        <label>Room Code</label>
-        <input type="text" id="inp-code" maxlength="4" placeholder="Enter 4-letter code" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:6px;text-align:center;font-size:20px;font-weight:800;">
-      </div>
-
-      <button class="btn btn-secondary" id="btn-join">🔗 Join Room</button>
-
-      <div class="controls-hint">🖱️ Hold &amp; drag to move &nbsp;·&nbsp; 📱 Touch &amp; drag on mobile</div>
+      <div class="controls-hint" style="margin-top:14px;">🖱️ Hold &amp; drag to move &nbsp;·&nbsp; 📱 Touch &amp; drag on mobile</div>
     </div>
   </div>
 

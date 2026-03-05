@@ -62,18 +62,18 @@ let gameState = {
   score: [0, 0], timer: 120, goalCooldown: 0, winner: null,
 };
 
-// Client-side prediction (own player)
-let predictX = null, predictY = null, predictAngle = 0;
-
 // Render state (interpolated)
 let renderPlayers = [];
 let renderBall    = { x: GW / 2, y: GH / 2 };
-const LERP        = 0.2;
-const SNAP_DIST   = 90;
+// High LERP values work well on office LAN (low latency).
+// Own player gets LERP_SELF (very fast) — feels instant.
+const LERP_SELF   = 0.82;
+const LERP_REMOTE = 0.55;
+const LERP_BALL   = 0.72;
 
 // Input
 let mouseHeld = false, mouseX = GW / 2, mouseY = GH / 2;
-let rafId = null;
+let rafId = null, inputLoop = null;
 
 // Effects
 let goalFlash = 0, goalFlashTeam = -1;
@@ -206,37 +206,9 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
 }
 
-// ─── Client-side prediction (own player) ─────────────────────────────────────
-function updatePrediction() {
-  const serverMe = gameState.players[myIdx];
-  if (!serverMe) return;
-  if (predictX === null) { predictX = serverMe.x; predictY = serverMe.y; }
-
-  if (mouseHeld) {
-    const dx = mouseX - predictX, dy = mouseY - predictY;
-    const d  = Math.hypot(dx, dy);
-    if (d > 1) {
-      const spd = Math.min(P_SPEED_CLIENT, d);
-      predictX += (dx / d) * spd;
-      predictY += (dy / d) * spd;
-      predictAngle = Math.atan2(dy, dx);
-    }
-  }
-  // Field clamp
-  predictX = Math.max(FL + PR, Math.min(FR - PR, predictX));
-  predictY = Math.max(FT + PR, Math.min(FB - PR, predictY));
-
-  // Reconcile with server
-  const errX = serverMe.x - predictX, errY = serverMe.y - predictY;
-  const errD = Math.hypot(errX, errY);
-  if (errD > SNAP_DIST) {
-    predictX = serverMe.x; predictY = serverMe.y;
-  } else {
-    predictX += errX * 0.1; predictY += errY * 0.1;
-  }
-}
-
-// ─── Interpolation (remote players + ball) ───────────────────────────────────
+// ─── Interpolation ────────────────────────────────────────────────────────────
+// No client-side prediction — on office LAN the server tick (20 ms) is faster
+// than human perception, so pure LERP gives the smoothest result.
 function updateInterpolation() {
   if (!gameState.players.length) return;
 
@@ -246,23 +218,19 @@ function updateInterpolation() {
 
   gameState.players.forEach((p, i) => {
     if (!renderPlayers[i]) { renderPlayers[i] = { ...p }; return; }
-    if (i === myIdx) {
-      // Use local prediction for own player
-      renderPlayers[i] = { ...p, x: predictX ?? p.x, y: predictY ?? p.y, angle: predictAngle };
-    } else {
-      renderPlayers[i].x += (p.x - renderPlayers[i].x) * LERP;
-      renderPlayers[i].y += (p.y - renderPlayers[i].y) * LERP;
-      renderPlayers[i].name     = p.name;
-      renderPlayers[i].color    = p.color;
-      renderPlayers[i].team     = p.team;
-      renderPlayers[i].teamSlot = p.teamSlot;
-      renderPlayers[i].id       = p.id;
-      renderPlayers[i].angle    = p.angle;
-    }
+    const alpha = (i === myIdx) ? LERP_SELF : LERP_REMOTE;
+    renderPlayers[i].x     += (p.x - renderPlayers[i].x) * alpha;
+    renderPlayers[i].y     += (p.y - renderPlayers[i].y) * alpha;
+    renderPlayers[i].name     = p.name;
+    renderPlayers[i].color    = p.color;
+    renderPlayers[i].team     = p.team;
+    renderPlayers[i].teamSlot = p.teamSlot;
+    renderPlayers[i].id       = p.id;
+    renderPlayers[i].angle    = p.angle;
   });
 
-  renderBall.x += (gameState.ball.x - renderBall.x) * LERP;
-  renderBall.y += (gameState.ball.y - renderBall.y) * LERP;
+  renderBall.x += (gameState.ball.x - renderBall.x) * LERP_BALL;
+  renderBall.y += (gameState.ball.y - renderBall.y) * LERP_BALL;
 }
 
 // ─── Arena ────────────────────────────────────────────────────────────────────
@@ -355,48 +323,53 @@ function drawWallBranding() {
   const cReady = centuryLogo.complete && centuryLogo.naturalWidth > 0;
   const bReady = bfcLogo.complete && bfcLogo.naturalWidth > 0;
 
-  // Positions across top wall: left, centre-left, centre-right, right
-  const topY  = (FT - 22) / 2;
-  const botY  = FB + (GH - FB - 22) / 2;
-  const xPositions = [FL + 90, GW * 0.33, GW * 0.67, FR - 90];
+  const topY = FT / 2;                // centre of top wall strip
+  const botY = FB + (GH - FB) / 2;   // centre of bottom wall strip
+  const wallH = FT;                   // height of each wall = 42 px
 
   ctx.save();
-  xPositions.forEach((xc, xi) => {
-    const useBFC = bReady && (xi === 1 || xi === 2);
-    const logo   = useBFC ? bfcLogo : (cReady ? centuryLogo : null);
-    if (!logo) return;
 
-    const lh = 22;
-    const lw = lh * (logo.naturalWidth / logo.naturalHeight);
+  // ── Top & bottom wall logos ──
+  // Layout: [Century] ........... [BFC] ........... [Century]
+  //         at x=22%              centre              at x=78%
+  const logoH = Math.round(wallH * 0.55);   // ~23 px — fits wall height
 
-    ctx.globalAlpha = 0.35;
-    ctx.drawImage(logo, xc - lw / 2, topY - lh / 2, lw, lh);  // top wall
-    ctx.drawImage(logo, xc - lw / 2, botY - lh / 2, lw, lh);  // bottom wall
-  });
-
-  // Centre circle watermarks (very faint)
   if (cReady) {
-    const lh = 44, lw = lh * (centuryLogo.naturalWidth / centuryLogo.naturalHeight);
-    ctx.globalAlpha = 0.08;
-    ctx.drawImage(centuryLogo, GW / 2 - lw / 2, GH / 2 - lh / 2, lw, lh);
+    const lw = logoH * (centuryLogo.naturalWidth / centuryLogo.naturalHeight);
+    const xs = [GW * 0.22, GW * 0.78];
+    ctx.globalAlpha = 0.6;
+    xs.forEach(xc => {
+      ctx.drawImage(centuryLogo, xc - lw / 2, topY - logoH / 2, lw, logoH);
+      ctx.drawImage(centuryLogo, xc - lw / 2, botY - logoH / 2, lw, logoH);
+    });
   }
+
   if (bReady) {
-    const lh = 44, lw = lh * (bfcLogo.naturalWidth / bfcLogo.naturalHeight);
-    ctx.globalAlpha = 0.08;
-    ctx.drawImage(bfcLogo, GW / 2 - lw / 2 - 60, GH / 2 - lh / 2, lw, lh);
-    ctx.drawImage(bfcLogo, GW / 2 - lw / 2 + 60, GH / 2 - lh / 2, lw, lh);
+    const lw = logoH * (bfcLogo.naturalWidth / bfcLogo.naturalHeight);
+    ctx.globalAlpha = 0.65;
+    ctx.drawImage(bfcLogo, GW / 2 - lw / 2, topY - logoH / 2, lw, logoH);
+    ctx.drawImage(bfcLogo, GW / 2 - lw / 2, botY - logoH / 2, lw, logoH);
+  }
+
+  // ── Centre-circle watermark ──
+  if (cReady) {
+    const lh = 50, lw = lh * (centuryLogo.naturalWidth / centuryLogo.naturalHeight);
+    ctx.globalAlpha = 0.1;
+    ctx.drawImage(centuryLogo, GW / 2 - lw / 2, GH / 2 - lh / 2, lw, lh);
   }
 
   ctx.restore();
 
-  // Fallback text if no logos
+  // Fallback text when logo file is missing
   if (!cReady) {
     ctx.save();
-    ctx.font = 'bold 11px "Segoe UI", sans-serif';
-    ctx.fillStyle = 'rgba(243,156,18,0.45)';
+    ctx.font = 'bold 10px "Segoe UI", sans-serif';
+    ctx.fillStyle = 'rgba(243,156,18,0.5)';
     ctx.textAlign = 'center';
-    ctx.fillText('CENTURY REALTY', GW / 2, FT / 2 + 4);
-    ctx.fillText('CENTURY REALTY', GW / 2, FB + (GH - FB) / 2 + 4);
+    ctx.fillText('CENTURY REALTY', GW * 0.22, topY + 4);
+    ctx.fillText('CENTURY REALTY', GW * 0.78, topY + 4);
+    ctx.fillText('CENTURY REALTY', GW * 0.22, botY + 4);
+    ctx.fillText('CENTURY REALTY', GW * 0.78, botY + 4);
     ctx.restore();
   }
 }
@@ -437,121 +410,147 @@ function drawBall(b) {
   ctx.fill();
 }
 
-// ─── Player jersey (top-down view) ───────────────────────────────────────────
+// ─── Player — humanoid top-down view ─────────────────────────────────────────
 function drawPlayer(p) {
   const isMe = p.id === myId;
-  const r    = PR;
+  const r    = PR; // 20
 
+  // ── Rotated body — player faces their movement direction ──
   ctx.save();
   ctx.translate(p.x, p.y);
+  // angle=0 means moving right; +π/2 makes local "up" (y<0) align with that direction
+  ctx.rotate((p.angle ?? 0) + Math.PI / 2);
+  if (isMe) { ctx.shadowColor = p.color; ctx.shadowBlur = 14; }
 
-  if (isMe) { ctx.shadowColor = p.color; ctx.shadowBlur = 16; }
-
-  // Shadow
+  // Ground shadow
   ctx.save(); ctx.shadowBlur = 0;
-  ctx.globalAlpha = 0.22; ctx.fillStyle = '#000';
-  ctx.beginPath(); ctx.ellipse(3, 5, r*0.9, r*0.55, 0, 0, Math.PI*2); ctx.fill();
+  ctx.globalAlpha = 0.18;
+  ctx.fillStyle = '#000';
+  ctx.beginPath(); ctx.ellipse(2, 4, r * 1.05, r * 0.62, 0, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 
-  // ── Jersey body (shield / hex shape) ──
-  ctx.beginPath();
-  // Top-down jersey: slightly wider at top (shoulders), rounder at bottom
-  ctx.moveTo(0, -r);
-  ctx.bezierCurveTo( r*1.05, -r*0.7,  r*1.1,  r*0.1,   r*0.7,  r);
-  ctx.bezierCurveTo( r*0.35,  r*1.1,  -r*0.35, r*1.1,  -r*0.7,  r);
-  ctx.bezierCurveTo(-r*1.1,   r*0.1, -r*1.05, -r*0.7,   0,     -r);
-  ctx.closePath();
+  // ── Boots (white, behind body) ──
+  ctx.fillStyle = '#f0f0f0';
+  ctx.beginPath(); ctx.ellipse(-r*0.27, r*0.76, r*0.18, r*0.24, -0.15, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse( r*0.27, r*0.76, r*0.18, r*0.24,  0.15, 0, Math.PI*2); ctx.fill();
 
-  const jg = ctx.createRadialGradient(-r*0.2, -r*0.3, 0, 0, 0, r*1.2);
-  jg.addColorStop(0, lightenColor(p.color, 55));
+  // ── Shorts / thighs ──
+  const shortsCol = p.team === 0 ? '#7a1515' : '#152870';
+  ctx.fillStyle = shortsCol;
+  ctx.beginPath(); ctx.ellipse(-r*0.25, r*0.44, r*0.21, r*0.30, -0.12, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse( r*0.25, r*0.44, r*0.21, r*0.30,  0.12, 0, Math.PI*2); ctx.fill();
+
+  // ── Arms (same hue as jersey, spread sideways) ──
+  const armCol = lightenColor(p.color, 18);
+  ctx.fillStyle = armCol;
+  ctx.beginPath(); ctx.ellipse(-r*0.72, r*0.02, r*0.21, r*0.34,  0.28, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse( r*0.72, r*0.02, r*0.21, r*0.34, -0.28, 0, Math.PI*2); ctx.fill();
+
+  // ── Jersey body ──
+  const jg = ctx.createRadialGradient(-r*0.18, -r*0.18, 0, 0, r*0.08, r*0.72);
+  jg.addColorStop(0, lightenColor(p.color, 68));
+  jg.addColorStop(0.5, lightenColor(p.color, 28));
   jg.addColorStop(1, p.color);
-  ctx.fillStyle   = jg;
+  ctx.fillStyle = jg;
+  ctx.beginPath();
+  ctx.moveTo(0, -r*0.56);
+  ctx.bezierCurveTo( r*0.52, -r*0.52,  r*0.56,  r*0.22,  r*0.42,  r*0.50);
+  ctx.bezierCurveTo( r*0.22,  r*0.60, -r*0.22,  r*0.60, -r*0.42,  r*0.50);
+  ctx.bezierCurveTo(-r*0.56,  r*0.22, -r*0.52, -r*0.52,  0,       -r*0.56);
+  ctx.closePath();
   ctx.fill();
-  ctx.strokeStyle = isMe ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.55)';
-  ctx.lineWidth   = isMe ? 2.5 : 1.8;
+  // Jersey outline
+  ctx.strokeStyle = isMe ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.5)';
+  ctx.lineWidth   = isMe ? 2.2 : 1.6;
   ctx.stroke();
 
-  // Jersey horizontal stripe (across chest)
+  // V-collar
+  ctx.beginPath();
+  ctx.moveTo(-r*0.19, -r*0.50);
+  ctx.lineTo(0,        -r*0.24);
+  ctx.lineTo( r*0.19, -r*0.50);
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+  ctx.lineWidth = 2.2; ctx.lineJoin = 'round';
+  ctx.stroke();
+
+  // Chest stripe (subtle)
   ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(0, -r*0.56);
+  ctx.bezierCurveTo( r*0.52, -r*0.52,  r*0.56,  r*0.22,  r*0.42,  r*0.50);
+  ctx.bezierCurveTo( r*0.22,  r*0.60, -r*0.22,  r*0.60, -r*0.42,  r*0.50);
+  ctx.bezierCurveTo(-r*0.56,  r*0.22, -r*0.52, -r*0.52,  0,       -r*0.56);
+  ctx.closePath();
   ctx.clip();
-  ctx.fillStyle   = 'rgba(255,255,255,0.12)';
-  ctx.fillRect(-r*1.2, -r*0.15, r*2.4, r*0.3);
+  ctx.fillStyle = 'rgba(255,255,255,0.10)';
+  ctx.fillRect(-r*1.2, -r*0.18, r*2.4, r*0.28);
   ctx.restore();
 
-  // ── Collar (V-neck) ──
-  ctx.beginPath();
-  ctx.moveTo(-r*0.22, -r*0.72);
-  ctx.lineTo(0,        -r*0.38);
-  ctx.lineTo( r*0.22, -r*0.72);
-  ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-  ctx.lineWidth   = 2.5;
-  ctx.lineJoin    = 'round';
-  ctx.stroke();
-
-  // ── Century logo badge on left chest ──
+  // ── Century logo on chest ──
   const cReady = centuryLogo.complete && centuryLogo.naturalWidth > 0;
   if (cReady) {
-    const lh = r * 0.52;
-    const lw = lh * (centuryLogo.naturalWidth / centuryLogo.naturalHeight);
-    ctx.save();
-    ctx.globalAlpha = 0.92;
-    // clip to jersey shape so logo doesn't bleed out
-    ctx.drawImage(centuryLogo, -lw / 2 - r * 0.28, r * 0.05, lw, lh);
+    const lh = r * 0.40, lw = lh * (centuryLogo.naturalWidth / centuryLogo.naturalHeight);
+    ctx.save(); ctx.globalAlpha = 0.85;
+    ctx.drawImage(centuryLogo, -lw/2 - r*0.12, -r*0.12, lw, lh);
     ctx.restore();
   }
 
-  // ── Jersey number (right chest) ──
+  // ── Jersey number ──
   const num = JERSEY_NUMS[p.team]?.[p.teamSlot] ?? (p.teamSlot + 1);
   ctx.save();
-  ctx.font         = `bold ${Math.round(r * 0.62)}px "Segoe UI", sans-serif`;
-  ctx.textAlign    = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle    = 'rgba(255,255,255,0.88)';
-  ctx.fillText(num, r * 0.3, r * 0.35);
+  ctx.font = `bold ${Math.round(r * 0.48)}px "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.fillText(num, r * 0.32, r * 0.30);
   ctx.restore();
 
-  // ── Direction arrow ──
-  if (p.angle !== undefined) {
-    ctx.save(); ctx.rotate(p.angle);
-    ctx.beginPath();
-    ctx.moveTo(r * 0.72, 0);
-    ctx.lineTo(r * 0.44, -r * 0.22);
-    ctx.lineTo(r * 0.44,  r * 0.22);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(255,255,255,0.7)';
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // ── "Me" crown ──
-  if (isMe) {
-    ctx.font = `bold ${Math.round(r * 0.48)}px sans-serif`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#f1c40f';
-    ctx.fillText('▶', 0, -r * 1.35);
-  }
-
-  ctx.restore(); // undo translate
-
-  // ── Name label ──
+  // ── Head ──
+  // Head shadow
+  ctx.save(); ctx.globalAlpha = 0.14; ctx.fillStyle = '#000';
+  ctx.beginPath(); ctx.arc(1.5, -r*0.82, r*0.31, 0, Math.PI*2); ctx.fill();
+  ctx.restore();
+  // Skin
+  const skinG = ctx.createRadialGradient(-r*0.07, -r*0.90, 0, 0, -r*0.80, r*0.30);
+  skinG.addColorStop(0, '#f6cfa8');
+  skinG.addColorStop(1, '#d4916e');
+  ctx.fillStyle = skinG;
+  ctx.beginPath(); ctx.arc(0, -r*0.80, r*0.28, 0, Math.PI*2); ctx.fill();
+  // Hair (dark arc over the top half of head)
   ctx.save();
-  ctx.font = `bold 13px "Segoe UI", sans-serif`;
+  ctx.beginPath();
+  ctx.arc(0, -r*0.80, r*0.28, Math.PI*1.08, Math.PI*1.92);
+  ctx.lineTo(0, -r*0.80);
+  ctx.closePath();
+  ctx.fillStyle = '#281808';
+  ctx.fill();
+  ctx.restore();
+
+  ctx.restore(); // ── end rotated section ──
+
+  // ── Name label (world-space, never rotated) ──
+  ctx.save();
+  ctx.font = 'bold 12px "Segoe UI", sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
   const nm  = p.name.slice(0, 12);
-  const nw  = ctx.measureText(nm).width + 14;
-  const nh  = 18;
-  const nlx = p.x - nw / 2;
-  const nly = p.y - r - 26;
-
-  // pill background — team color tinted
-  ctx.fillStyle = isMe ? 'rgba(243,156,18,0.85)' :
-    (p.team === 0 ? 'rgba(180,30,30,0.8)' : 'rgba(20,70,180,0.8)');
-  roundRect(ctx, nlx, nly, nw, nh, 6);
+  const nw  = ctx.measureText(nm).width + 12;
+  const nh  = 17;
+  ctx.fillStyle = isMe ? 'rgba(243,156,18,0.92)'
+                       : (p.team === 0 ? 'rgba(185,30,30,0.88)' : 'rgba(20,72,200,0.88)');
+  roundRect(ctx, p.x - nw/2, p.y - r - 24, nw, nh, 5);
   ctx.fill();
-
   ctx.fillStyle = '#fff';
-  ctx.fillText(nm, p.x, p.y - r - 10);
+  ctx.fillText(nm, p.x, p.y - r - 8);
   ctx.restore();
+
+  // ── "Me" gold marker ──
+  if (isMe) {
+    ctx.save();
+    ctx.font = `bold ${Math.round(r * 0.42)}px sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#f1c40f';
+    ctx.fillText('▶', p.x, p.y - r - 36);
+    ctx.restore();
+  }
 }
 
 // ─── Goal flash ───────────────────────────────────────────────────────────────
@@ -577,14 +576,16 @@ function render() {
 }
 
 function gameLoop() {
-  updatePrediction();
   updateInterpolation();
   updateBallTrail(renderBall.x, renderBall.y);
   updateConfetti();
   render();
   rafId = requestAnimationFrame(gameLoop);
 }
-function stopGameLoop() { if (rafId) { cancelAnimationFrame(rafId); rafId = null; } }
+function stopGameLoop() {
+  if (rafId)     { cancelAnimationFrame(rafId); rafId = null; }
+  if (inputLoop) { clearInterval(inputLoop);    inputLoop = null; }
+}
 
 // ─── HUD ──────────────────────────────────────────────────────────────────────
 function updateHUD(state) {
@@ -674,8 +675,10 @@ function initSocket() {
 
   socket.on('start', () => {
     mouseHeld = false; confetti = []; ballTrail = []; goalFlash = 0;
-    predictX = null; predictY = null;
     renderPlayers = []; renderBall = { x: GW / 2, y: GH / 2 };
+    // Send inputs at 50 fps (matches server tick) — minimises perceived lag on LAN
+    if (inputLoop) clearInterval(inputLoop);
+    inputLoop = setInterval(sendInput, 20);
     document.getElementById('goal-banner').classList.remove('show');
     showScreen('game');
     gameLoop();
@@ -810,10 +813,11 @@ document.getElementById('copy-code-btn').addEventListener('click', () => {
 });
 
 document.getElementById('btn-play-again').addEventListener('click', () => {
+  stopGameLoop();
   if (socket) socket.disconnect(); socket = null;
   myId = myIdx = myTeam = null;
   gameState = { players: [], ball: { x: GW/2, y: GH/2 }, score: [0,0], timer: 120, goalCooldown: 0, winner: null };
-  confetti = []; ballTrail = []; predictX = null;
+  confetti = []; ballTrail = [];
   showScreen('main');
 });
 
