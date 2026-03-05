@@ -823,4 +823,7 @@ document.getElementById('btn-dc-back').addEventListener('click', () => {
   stopGameLoop(); showScreen('main');
 });
 
-document.addEventListener('click', () => getAudio(), { once: true });
+// Unlock AudioContext on first user interaction (works on iOS Safari too)
+function unlockAudio() { const ac = getAudio(); if (ac && ac.state === 'suspended') ac.resume(); }
+document.addEventListener('click',      unlockAudio, { once: true });
+document.addEventListener('touchstart', unlockAudio, { once: true });

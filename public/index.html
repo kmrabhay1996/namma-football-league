@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
   <title>Century Mini Football</title>
   <style>
     /* ── Reset & Base ── */
@@ -13,12 +13,14 @@
       color: #fff;
       font-family: 'Segoe UI', system-ui, sans-serif;
       min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       overflow: hidden;
       user-select: none;
+      -webkit-user-select: none;
     }
 
     /* ── Screen system ── */
@@ -242,6 +244,8 @@
     #game-screen {
       flex-direction: column;
       background: #04080f;
+      min-height: 100vh;
+      min-height: 100dvh;
     }
 
     #hud {
@@ -303,6 +307,8 @@
       display: block;
       border-radius: 6px;
       cursor: crosshair;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
     }
 
     #goal-banner {
@@ -359,6 +365,39 @@
       font-size: 11px; color: rgba(255,255,255,0.25);
       text-align: center; margin-top: 8px; letter-spacing: 0.5px;
     }
+
+    /* ── Portrait mode warning (phones only) ── */
+    #portrait-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: #080e1a;
+      z-index: 1000;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 40px;
+      gap: 16px;
+    }
+    #portrait-overlay .rotate-icon {
+      font-size: 56px;
+      animation: rotateHint 2s ease-in-out infinite;
+    }
+    @keyframes rotateHint {
+      0%,100% { transform: rotate(0deg); }
+      40%      { transform: rotate(90deg); }
+      60%      { transform: rotate(90deg); }
+    }
+    #portrait-overlay h2 {
+      font-size: 22px; font-weight: 800; color: #f39c12;
+    }
+    #portrait-overlay p {
+      font-size: 14px; color: rgba(255,255,255,0.55); max-width: 260px;
+    }
+    /* Show overlay only when phone is held portrait */
+    @media (max-width: 680px) and (orientation: portrait) {
+      #portrait-overlay { display: flex; }
+    }
   </style>
 </head>
 <body>
@@ -404,7 +443,7 @@
 
       <button class="btn btn-secondary" id="btn-join">🔗 Join Room</button>
 
-      <div class="controls-hint">Hold left mouse button → drag to move your player</div>
+      <div class="controls-hint">🖱️ Hold &amp; drag to move &nbsp;·&nbsp; 📱 Touch &amp; drag on mobile</div>
     </div>
   </div>
 
@@ -455,7 +494,7 @@
         <span class="goal-text" id="goal-text">GOAL!</span>
       </div>
     </div>
-    <div class="controls-hint" style="margin-top:6px;">Hold &amp; drag to move • Release to stop</div>
+    <div class="controls-hint" style="margin-top:6px;">📱 Touch &amp; drag to move &nbsp;·&nbsp; 🖱️ Hold &amp; drag on desktop</div>
   </div>
 
   <!-- ═══════════════════ END SCREEN ═══════════════════ -->
@@ -484,6 +523,13 @@
     <h2>Connection Lost</h2>
     <p id="dc-msg">A player disconnected. The game has ended.</p>
     <button class="btn btn-primary" id="btn-dc-back" style="width:200px">← Back to Menu</button>
+  </div>
+
+  <!-- ═══════════════════ PORTRAIT WARNING ═══════════════════ -->
+  <div id="portrait-overlay">
+    <div class="rotate-icon">📱</div>
+    <h2>Rotate Your Phone</h2>
+    <p>This game is best played in <strong>landscape (horizontal)</strong> mode. Please rotate your device to continue.</p>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
