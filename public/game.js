@@ -13,7 +13,6 @@ const GYT    = Math.round((GH - GOAL_H) / 2);
 const GYB    = GYT + GOAL_H;
 const PR     = 20;
 const BR     = 12;
-const P_SPEED_CLIENT = 8; // must match server P_SPEED
 
 // Jersey numbers per team slot
 const JERSEY_NUMS = [[7, 9, 11], [1, 3, 5]];
