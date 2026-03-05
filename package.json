@@ -1,0 +1,13 @@
+{
+  "name": "century-mini-football",
+  "version": "1.0.0",
+  "description": "Century Mini Football - Browser Multiplayer Game",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "socket.io": "^4.7.2"
+  }
+}

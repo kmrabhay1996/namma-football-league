@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Century Mini Football</title>
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #080e1a;
+      color: #fff;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* ── Screen system ── */
+    .screen { display: none; width: 100%; align-items: center; justify-content: center; flex-direction: column; }
+    .screen.active { display: flex; }
+
+    /* ── Shared card ── */
+    .card {
+      background: linear-gradient(145deg, #131c35, #0d1527);
+      border: 1px solid rgba(243,156,18,0.25);
+      border-radius: 18px;
+      padding: 36px 44px;
+      width: 420px;
+      max-width: 95vw;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.5), 0 0 60px rgba(243,156,18,0.04);
+    }
+
+    .logo-header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    .logo-header .brand {
+      font-size: 13px;
+      letter-spacing: 4px;
+      color: #f39c12;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .logo-header h1 {
+      font-size: 32px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #f39c12, #f1c40f);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -0.5px;
+    }
+    .logo-header .sub {
+      font-size: 12px;
+      color: rgba(255,255,255,0.4);
+      margin-top: 4px;
+    }
+    .logo-img-wrap {
+      margin-bottom: 16px;
+    }
+    .logo-img-wrap img {
+      height: 48px;
+      object-fit: contain;
+      filter: drop-shadow(0 0 12px rgba(243,156,18,0.4));
+    }
+
+    /* ── Form elements ── */
+    label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      color: rgba(255,255,255,0.5);
+      text-transform: uppercase;
+      margin-bottom: 7px;
+    }
+
+    select, input[type="text"] {
+      width: 100%;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      color: #fff;
+      font-size: 15px;
+      padding: 12px 16px;
+      outline: none;
+      transition: border-color 0.2s;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23f39c12'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 38px; }
+    select option { background: #131c35; }
+    select:focus, input[type="text"]:focus { border-color: #f39c12; }
+
+    .field-group { margin-bottom: 18px; }
+
+    /* ── Buttons ── */
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 14px;
+      border-radius: 12px;
+      border: none;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.2s, opacity 0.2s;
+      letter-spacing: 0.3px;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: linear-gradient(135deg, #f39c12, #e67e22);
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(243,156,18,0.35);
+    }
+    .btn-primary:hover { box-shadow: 0 6px 28px rgba(243,156,18,0.5); }
+    .btn-secondary {
+      background: rgba(255,255,255,0.08);
+      color: rgba(255,255,255,0.85);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .btn-secondary:hover { background: rgba(255,255,255,0.13); }
+    .btn + .btn { margin-top: 10px; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .divider {
+      display: flex; align-items: center; gap: 12px;
+      margin: 20px 0; color: rgba(255,255,255,0.3); font-size: 12px;
+    }
+    .divider::before, .divider::after {
+      content: ''; flex: 1; height: 1px; background: rgba(255,255,255,0.1);
+    }
+
+    /* ── Error message ── */
+    .error-msg {
+      background: rgba(231,76,60,0.15);
+      border: 1px solid rgba(231,76,60,0.4);
+      border-radius: 8px;
+      color: #e74c3c;
+      font-size: 13px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      display: none;
+    }
+    .error-msg.show { display: block; }
+
+    /* ── Lobby screen ── */
+    .lobby-card { width: 520px; }
+
+    .room-code-box {
+      background: rgba(243,156,18,0.1);
+      border: 2px solid rgba(243,156,18,0.3);
+      border-radius: 14px;
+      text-align: center;
+      padding: 16px 20px;
+      margin-bottom: 22px;
+    }
+    .room-code-box .label {
+      font-size: 11px; letter-spacing: 2px;
+      color: rgba(255,255,255,0.45); text-transform: uppercase; margin-bottom: 6px;
+    }
+    .room-code-box .code {
+      font-size: 42px; font-weight: 900; letter-spacing: 12px;
+      color: #f39c12; font-variant-numeric: tabular-nums;
+    }
+    .room-code-box .copy-hint {
+      font-size: 11px; color: rgba(255,255,255,0.3);
+      margin-top: 4px; cursor: pointer;
+    }
+    .room-code-box .copy-hint:hover { color: #f39c12; }
+
+    .player-slots {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .player-slot {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+    }
+    .player-slot.filled { border-color: rgba(255,255,255,0.2); background: rgba(255,255,255,0.07); }
+    .player-slot.me { border-color: rgba(243,156,18,0.5); background: rgba(243,156,18,0.06); }
+    .slot-dot {
+      width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+      border: 2px solid rgba(255,255,255,0.2);
+    }
+    .slot-name { font-weight: 600; }
+    .slot-team { font-size: 11px; color: rgba(255,255,255,0.4); }
+    .slot-empty .slot-name { color: rgba(255,255,255,0.25); font-weight: 400; font-style: italic; }
+
+    .lobby-status {
+      text-align: center; font-size: 14px;
+      color: rgba(255,255,255,0.55); margin-bottom: 18px;
+    }
+    .lobby-status .waiting { animation: pulse 1.5s ease-in-out infinite; }
+    @keyframes pulse { 0%,100%{opacity:.5} 50%{opacity:1} }
+
+    .countdown-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.7);
+      display: none; align-items: center; justify-content: center;
+      z-index: 100;
+      flex-direction: column;
+    }
+    .countdown-overlay.show { display: flex; }
+    .countdown-num {
+      font-size: 120px; font-weight: 900;
+      background: linear-gradient(135deg, #f39c12, #f1c40f);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: cntBounce 1s ease;
+    }
+    @keyframes cntBounce { 0%{transform:scale(2);opacity:0} 60%{transform:scale(0.9)} 100%{transform:scale(1);opacity:1} }
+    .countdown-text { font-size: 20px; color: rgba(255,255,255,0.7); margin-top: 10px; }
+
+    /* ── Game screen ── */
+    #game-screen {
+      flex-direction: column;
+      background: #04080f;
+    }
+
+    #hud {
+      width: 900px;
+      max-width: 95vw;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0 6px;
+      flex-shrink: 0;
+    }
+
+    .score-block {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .team-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+    .team-score {
+      font-size: 32px;
+      font-weight: 900;
+      min-width: 38px;
+      text-align: center;
+    }
+    .score-sep {
+      font-size: 22px;
+      color: rgba(255,255,255,0.3);
+      margin: 0 4px;
+    }
+    .timer-block {
+      text-align: center;
+    }
+    .timer-value {
+      font-size: 26px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #fff;
+    }
+    .timer-value.urgent { color: #e74c3c; animation: timerBlink 0.5s ease-in-out infinite; }
+    @keyframes timerBlink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    .timer-label {
+      font-size: 10px;
+      color: rgba(255,255,255,0.35);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    #canvas-wrap {
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    #gameCanvas {
+      display: block;
+      border-radius: 6px;
+      cursor: crosshair;
+    }
+
+    #goal-banner {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: none; opacity: 0;
+      transition: opacity 0.3s;
+    }
+    #goal-banner.show { opacity: 1; }
+    .goal-text {
+      font-size: 72px; font-weight: 900;
+      text-transform: uppercase; letter-spacing: 6px;
+      text-shadow: 0 0 40px currentColor;
+      animation: goalPop 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    @keyframes goalPop { 0%{transform:scale(0.2) rotate(-10deg);opacity:0} 100%{transform:scale(1) rotate(0deg);opacity:1} }
+
+    /* ── End screen ── */
+    .winner-card { width: 480px; text-align: center; }
+    .winner-trophy { font-size: 72px; margin-bottom: 14px; }
+    .winner-title { font-size: 14px; letter-spacing: 3px; text-transform: uppercase; color: rgba(255,255,255,0.45); margin-bottom: 8px; }
+    .winner-name {
+      font-size: 36px; font-weight: 900;
+      background: linear-gradient(135deg, #f39c12, #f1c40f);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text; margin-bottom: 16px;
+    }
+    .final-score {
+      font-size: 52px; font-weight: 900; letter-spacing: 6px;
+      margin-bottom: 28px;
+      font-variant-numeric: tabular-nums;
+    }
+    .scorers-row {
+      display: flex; justify-content: center; gap: 28px;
+      margin-bottom: 28px;
+    }
+    .team-chip {
+      padding: 6px 16px; border-radius: 20px;
+      font-size: 13px; font-weight: 700;
+    }
+
+    /* ── Disconnected overlay ── */
+    #dc-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.82);
+      display: none; align-items: center; justify-content: center;
+      z-index: 200; flex-direction: column; gap: 16px; text-align: center;
+    }
+    #dc-overlay.show { display: flex; }
+    #dc-overlay h2 { font-size: 24px; color: #e74c3c; }
+    #dc-overlay p  { color: rgba(255,255,255,0.6); font-size: 15px; }
+
+    /* ── Mobile hint ── */
+    .controls-hint {
+      font-size: 11px; color: rgba(255,255,255,0.25);
+      text-align: center; margin-top: 8px; letter-spacing: 0.5px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ═══════════════════ MAIN MENU SCREEN ═══════════════════ -->
+  <div id="main-screen" class="screen active">
+    <div class="card">
+      <div class="logo-header">
+        <div class="logo-img-wrap">
+          <img id="menu-logo" src="/assets/Century Logo_White.png" alt="Century" onerror="this.style.display='none'">
+        </div>
+        <div class="brand">Century Realty</div>
+        <h1>Mini Football</h1>
+        <div class="sub">Office WiFi Multiplayer</div>
+      </div>
+
+      <div id="main-error" class="error-msg"></div>
+
+      <div class="field-group">
+        <label>Select Your Player</label>
+        <select id="sel-name">
+          <option value="">— Pick a player —</option>
+          <option value="Sunil Chhetri">Sunil Chhetri</option>
+          <option value="Gurpreet Sandhu">Gurpreet Sandhu</option>
+          <option value="Udanta Singh">Udanta Singh</option>
+          <option value="Sandesh Jhingan">Sandesh Jhingan</option>
+          <option value="Anirudh Thapa">Anirudh Thapa</option>
+          <option value="Lallianzuala Chhangte">Lallianzuala Chhangte</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label>Match Mode</label>
+        <select id="sel-mode">
+          <option value="2">1 vs 1  (2 players)</option>
+          <option value="4" selected>2 vs 2  (4 players)</option>
+          <option value="6">3 vs 3  (6 players)</option>
+        </select>
+      </div>
+
+      <button class="btn btn-primary" id="btn-create">⚽ Create Room</button>
+
+      <div class="divider">or join existing</div>
+
+      <div class="field-group">
+        <label>Room Code</label>
+        <input type="text" id="inp-code" maxlength="4" placeholder="Enter 4-letter code" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:6px;text-align:center;font-size:20px;font-weight:800;">
+      </div>
+
+      <button class="btn btn-secondary" id="btn-join">🔗 Join Room</button>
+
+      <div class="controls-hint">Hold left mouse button → drag to move your player</div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════ LOBBY SCREEN ═══════════════════ -->
+  <div id="lobby-screen" class="screen">
+    <div class="card lobby-card">
+      <div class="logo-header">
+        <div class="brand">Century Mini Football</div>
+        <h1 style="font-size:24px;">Waiting Room</h1>
+      </div>
+
+      <div class="room-code-box">
+        <div class="label">Room Code — share with teammates</div>
+        <div class="code" id="lobby-code">----</div>
+        <div class="copy-hint" id="copy-code-btn">📋 Click to copy</div>
+      </div>
+
+      <div id="player-slots-grid" class="player-slots"></div>
+
+      <div class="lobby-status">
+        <span class="waiting" id="lobby-status-text">Waiting for players to join…</span>
+      </div>
+
+      <button class="btn btn-secondary" id="btn-back-lobby">← Back to Menu</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════ GAME SCREEN ═══════════════════ -->
+  <div id="game-screen" class="screen">
+    <div id="hud">
+      <div class="score-block">
+        <span class="team-label" id="team0-label" style="color:#e74c3c">RED</span>
+        <span class="team-score" id="score0" style="color:#e74c3c">0</span>
+      </div>
+      <div class="timer-block">
+        <div class="timer-value" id="timer-display">2:00</div>
+        <div class="timer-label">Time</div>
+      </div>
+      <div class="score-block">
+        <span class="team-score" id="score1" style="color:#3498db">0</span>
+        <span class="team-label" id="team1-label" style="color:#3498db">BLUE</span>
+      </div>
+    </div>
+
+    <div id="canvas-wrap">
+      <canvas id="gameCanvas"></canvas>
+      <div id="goal-banner">
+        <span class="goal-text" id="goal-text">GOAL!</span>
+      </div>
+    </div>
+    <div class="controls-hint" style="margin-top:6px;">Hold &amp; drag to move • Release to stop</div>
+  </div>
+
+  <!-- ═══════════════════ END SCREEN ═══════════════════ -->
+  <div id="end-screen" class="screen">
+    <div class="card winner-card">
+      <div class="winner-trophy" id="end-trophy">🏆</div>
+      <div class="winner-title" id="end-title">Winner</div>
+      <div class="winner-name" id="end-winner-name"></div>
+      <div class="final-score" id="end-score"></div>
+      <div class="scorers-row">
+        <div class="team-chip" id="end-chip0"></div>
+        <div class="team-chip" id="end-chip1"></div>
+      </div>
+      <button class="btn btn-primary" id="btn-play-again">▶ Play Again</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════ COUNTDOWN OVERLAY ═══════════════════ -->
+  <div id="countdown-overlay" class="countdown-overlay">
+    <div class="countdown-num" id="cnt-num">3</div>
+    <div class="countdown-text">Get ready!</div>
+  </div>
+
+  <!-- ═══════════════════ DISCONNECT OVERLAY ═══════════════════ -->
+  <div id="dc-overlay">
+    <h2>Connection Lost</h2>
+    <p id="dc-msg">A player disconnected. The game has ended.</p>
+    <button class="btn btn-primary" id="btn-dc-back" style="width:200px">← Back to Menu</button>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/game.js"></script>
+</body>
+</html>
