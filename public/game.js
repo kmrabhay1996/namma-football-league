@@ -975,22 +975,26 @@ function renderLobby(data) {
   document.getElementById('lobby-team1').textContent = data.teamNames?.[1] || 'Blue';
   document.getElementById('lobby-match-tag').textContent = data.isTournament ? '⚽ Tournament Match' : 'Free Play';
 
+  const capacity = data.capacity || 4;
+  const mode = data.mode || 2;
   grid.innerHTML = '';
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < capacity; i++) {
     const p = data.players[i];
     const isMe = p && data.players[myIdx] && p.name === data.players[myIdx]?.name && i === myIdx;
     const div = document.createElement('div');
-    div.className = 'slot-item ' + (p ? 'filled' : 'slot-empty') + (isMe ? ' me' : '');
-    const teamName = i < 2 ? (data.teamNames?.[0]||'Red') : (data.teamNames?.[1]||'Blue');
+    const isBot = p?.isBot;
+    div.className = 'slot-item ' + (p ? 'filled' : 'slot-empty') + (isMe ? ' me' : '') + (isBot ? ' bot-slot' : '');
+    const teamName = i < mode ? (data.teamNames?.[0]||'Red') : (data.teamNames?.[1]||'Blue');
     div.innerHTML = `
       <div class="slot-dot" style="background:${p?.color||'rgba(255,255,255,0.1)'}"></div>
       <div class="slot-info">
-        <div class="slot-name">${p ? p.name : `Slot ${i+1}`}</div>
+        <div class="slot-name">${p ? (isBot ? '🤖 ' : '') + p.name : `Slot ${i+1}`}</div>
         <div class="slot-team" style="color:${p?.color||'var(--muted)'}">${p ? '● '+teamName : 'Waiting…'}</div>
       </div>`;
     grid.appendChild(div);
   }
-  const waiting = 4 - data.players.length;
+  const humanPlayers = data.players.filter(p => !p.isBot).length;
+  const waiting = capacity - data.players.length;
   statusEl.textContent = waiting > 0 ? `Waiting for ${waiting} more player${waiting>1?'s':''}…` : 'Full — starting soon!';
 }
 
@@ -1035,12 +1039,20 @@ function showEndScreen(state) {
 }
 
 // ─── Actions ──────────────────────────────────────────────────────────────────
+let _selectedMode = 2;
+function selectMode(n) {
+  _selectedMode = n;
+  document.querySelectorAll('#mode-selector .mode-btn').forEach(btn => {
+    btn.classList.toggle('active', parseInt(btn.dataset.mode) === n);
+  });
+}
 function doCreate() {
   const profile = loadProfile();
   const name = document.getElementById('inp-create-name').value.trim() || profile?.name || '';
   if (!name) return showCreateErr('Please enter your name.');
+  const useBots = document.getElementById('chk-bots')?.checked ?? false;
   if (!socket || !socket.connected) initSocket();
-  socket.emit('create_room', { name, jersey: profile?.jersey ?? null });
+  socket.emit('create_room', { name, jersey: profile?.jersey ?? null, mode: _selectedMode, useBots });
 }
 function showCreateErr(msg) {
   const el = document.getElementById('create-err');

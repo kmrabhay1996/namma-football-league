@@ -27,7 +27,7 @@
     }
 
     /* ── Screen system ── */
-    .screen { display: none; width: 100vw; height: 100vh; flex-direction: column; align-items: center; overflow-y: auto; }
+    .screen { display: none; width: 100vw; height: 100vh; flex-direction: column; align-items: center; overflow-y: auto; -webkit-overflow-scrolling: touch; }
     .screen.active { display: flex; }
 
     /* ── Live widget (Disney Hotstar style) ── */
@@ -738,6 +738,31 @@
     /* ── Create panel desc ── */
     .panel-desc { font-size: 13px; color: var(--muted); margin-bottom: 18px; line-height: 1.5; }
 
+    /* ── Mode selector ── */
+    .mode-selector {
+      display: flex; gap: 8px; margin-bottom: 14px;
+    }
+    .mode-btn {
+      flex: 1; padding: 10px 8px; background: rgba(255,255,255,0.05);
+      border: 1.5px solid var(--border); border-radius: 10px;
+      color: var(--muted); font-family: inherit; font-size: 14px; font-weight: 800;
+      cursor: pointer; transition: all 0.15s; letter-spacing: 0.5px;
+    }
+    .mode-btn:hover { background: rgba(255,255,255,0.09); color: var(--text); border-color: rgba(255,255,255,0.18); }
+    .mode-btn.active { background: rgba(179,41,66,0.18); border-color: var(--primary); color: #fff; }
+
+    /* ── Bot toggle ── */
+    .bot-toggle {
+      display: flex; align-items: center; gap: 8px;
+      cursor: pointer; margin-bottom: 14px; padding: 10px 14px;
+      background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+      border-radius: 10px; font-size: 13px; font-weight: 600;
+      transition: background 0.15s;
+    }
+    .bot-toggle:hover { background: rgba(255,255,255,0.07); }
+    .bot-toggle input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; flex-shrink: 0; }
+    .bot-hint { color: var(--muted); font-size: 11px; font-weight: 400; }
+
     /* ── home-err shared style ── */
     .home-err {
       background: rgba(179,41,66,0.12); border: 1px solid rgba(179,41,66,0.35);
@@ -802,7 +827,7 @@
       #live-widget { top: 8px; right: 10px; font-size: 11px; padding: 5px 10px 5px 8px; }
 
       /* Home screen */
-      .page { padding: 18px 14px 80px; }
+      .page { padding: 18px 14px 120px; }
       .home-hero { padding: 22px 0 18px; }
       .home-hero h1 { font-size: clamp(26px, 7vw, 38px); letter-spacing: -0.5px; }
       .home-hero .hero-sub { font-size: 12px; }
@@ -950,9 +975,20 @@
       <!-- CREATE ROOM card -->
       <div class="panel create-panel">
         <div class="panel-title">⚽ Create a Room</div>
-        <p class="panel-desc">Start a game — get a code — share with 3 friends</p>
+        <p class="panel-desc">Pick a mode, invite friends — or play with bots instantly</p>
         <span class="field-label">Your Name</span>
         <input id="inp-create-name" class="join-name-input" type="text" maxlength="20" placeholder="Enter your name" autocomplete="off" spellcheck="false">
+        <span class="field-label" style="margin-top:16px">Game Mode</span>
+        <div class="mode-selector" id="mode-selector">
+          <button class="mode-btn" data-mode="1" onclick="selectMode(1)">1v1</button>
+          <button class="mode-btn active" data-mode="2" onclick="selectMode(2)">2v2</button>
+          <button class="mode-btn" data-mode="3" onclick="selectMode(3)">3v3</button>
+        </div>
+        <label class="bot-toggle">
+          <input type="checkbox" id="chk-bots">
+          <span>🤖 Fill with Bots</span>
+          <span class="bot-hint">— starts immediately</span>
+        </label>
         <div id="create-err" class="home-err" style="display:none"></div>
         <button class="join-btn" onclick="doCreate()">Create Room →</button>
       </div>
