@@ -1,7 +1,8 @@
 {
-  "name": "century-mini-football",
+  "name": "namma-football-league",
   "version": "1.0.0",
-  "description": "Century Mini Football - Browser Multiplayer Game",
+  "description": "Namma Football League - Browser Multiplayer Game by Century × BFC",
+  "engines": { "node": ">=18" },
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

@@ -3,563 +3,1178 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
-  <title>Century Mini Football</title>
+  <title>Namma Football League</title>
   <style>
-    /* ── Reset & Base ── */
+    /* ── Reset ── */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      background: #080e1a;
-      color: #fff;
-      font-family: 'Segoe UI', system-ui, sans-serif;
-      min-height: 100vh;
-      min-height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      user-select: none;
-      -webkit-user-select: none;
+    :root {
+      --bg:        #060b14;
+      --surface:   #0d1828;
+      --card:      #111f35;
+      --border:    rgba(255,255,255,0.08);
+      --primary:   #B32942;
+      --gold:      #d4a017;
+      --red:       #B32942;
+      --blue:      #457b9d;
+      --text:      #e8edf5;
+      --muted:     rgba(232,237,245,0.45);
+      --radius:    14px;
+    }
+    html, body {
+      height: 100%; background: var(--bg);
+      color: var(--text); font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow: hidden; user-select: none; -webkit-user-select: none;
     }
 
     /* ── Screen system ── */
-    .screen { display: none; width: 100%; align-items: center; justify-content: center; flex-direction: column; }
+    .screen { display: none; width: 100vw; height: 100vh; flex-direction: column; align-items: center; overflow-y: auto; }
     .screen.active { display: flex; }
 
-    /* ── Shared card ── */
-    .card {
-      background: linear-gradient(145deg, #131c35, #0d1527);
-      border: 1px solid rgba(243,156,18,0.25);
-      border-radius: 18px;
-      padding: 32px 36px;
-      width: 480px;
-      max-width: 96vw;
-      box-shadow: 0 8px 40px rgba(0,0,0,0.5), 0 0 60px rgba(243,156,18,0.04);
+    /* ── Live widget (Disney Hotstar style) ── */
+    #live-widget {
+      position: fixed; top: 14px; right: 18px; z-index: 1000;
+      display: flex; align-items: center; gap: 7px;
+      background: rgba(6,11,20,0.88); border: 1px solid rgba(255,255,255,0.12);
+      backdrop-filter: blur(12px);
+      border-radius: 20px; padding: 6px 14px 6px 10px;
+      font-size: 13px; font-weight: 700; letter-spacing: 0.3px;
     }
+    #live-widget .live-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: #22c55e;
+      box-shadow: 0 0 0 0 rgba(34,197,94,0.7);
+      animation: livePulse 1.8s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+    #live-widget .live-count { color: #22c55e; }
+    #live-widget .live-label { color: var(--muted); margin-left: 2px; }
+    @keyframes livePulse {
+      0%,100% { box-shadow: 0 0 0 0 rgba(34,197,94,0.7); }
+      50%      { box-shadow: 0 0 0 5px rgba(34,197,94,0); }
+    }
+    #live-widget.zero .live-dot { background: #94a3b8; box-shadow: none; animation: none; }
+    #live-widget.zero .live-count { color: #94a3b8; }
 
-    /* ── Two-column action area ── */
-    .action-cols {
-      display: flex;
-      gap: 12px;
-      margin-top: 6px;
+    /* ── Nav bar ── */
+    #main-nav {
+      width: 100%; background: rgba(6,11,20,0.95);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px; height: 58px; flex-shrink: 0; z-index: 100;
     }
-    .action-col {
-      flex: 1;
-      background: rgba(255,255,255,0.03);
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 12px;
-      padding: 14px 14px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+    #main-nav .nav-brand {
+      display: flex; align-items: center; gap: 12px; cursor: pointer;
     }
-    .col-title {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 1.5px;
-      color: rgba(255,255,255,0.45);
-      text-transform: uppercase;
-      text-align: center;
+    #main-nav .nav-brand img { height: 32px; object-fit: contain; }
+    .logo-century {}
+    #main-nav .nav-brand .brand-sep {
+      width: 1px; height: 24px; background: rgba(255,255,255,0.2);
     }
-    .action-col .btn { margin-top: auto; }
-    .action-col .field-group { margin-bottom: 0; }
-
-    .logo-header {
-      text-align: center;
-      margin-bottom: 28px;
-    }
-    .logo-header .brand {
-      font-size: 13px;
-      letter-spacing: 4px;
-      color: #f39c12;
-      text-transform: uppercase;
-      margin-bottom: 6px;
-    }
-    .logo-header h1 {
-      font-size: 32px;
-      font-weight: 800;
-      background: linear-gradient(135deg, #f39c12, #f1c40f);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      letter-spacing: -0.5px;
-    }
-    .logo-header .sub {
-      font-size: 12px;
-      color: rgba(255,255,255,0.4);
-      margin-top: 4px;
-    }
-    .logo-img-wrap {
-      margin-bottom: 16px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 18px;
-    }
-    .logo-img-wrap img {
-      height: 44px;
-      object-fit: contain;
-      filter: drop-shadow(0 0 12px rgba(243,156,18,0.4));
-    }
-    .logo-divider {
-      width: 1px;
-      height: 36px;
-      background: rgba(243,156,18,0.3);
-    }
-
-    /* ── Form elements ── */
-    label {
-      display: block;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 1.5px;
-      color: rgba(255,255,255,0.5);
-      text-transform: uppercase;
-      margin-bottom: 7px;
-    }
-
-    select, input[type="text"] {
-      width: 100%;
-      background: rgba(255,255,255,0.06);
-      border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 10px;
-      color: #fff;
-      font-size: 15px;
-      padding: 12px 16px;
-      outline: none;
-      transition: border-color 0.2s;
-      -webkit-appearance: none;
-      appearance: none;
-    }
-    select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23f39c12'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 38px; }
-    select option { background: #131c35; }
-    select:focus, input[type="text"]:focus { border-color: #f39c12; }
-
-    .field-group { margin-bottom: 18px; }
-
-    /* ── Buttons ── */
-    .btn {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      width: 100%;
-      padding: 14px;
-      border-radius: 12px;
-      border: none;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: transform 0.1s, box-shadow 0.2s, opacity 0.2s;
-      letter-spacing: 0.3px;
-    }
-    .btn:active { transform: scale(0.97); }
-    .btn-primary {
-      background: linear-gradient(135deg, #f39c12, #e67e22);
-      color: #fff;
-      box-shadow: 0 4px 20px rgba(243,156,18,0.35);
-    }
-    .btn-primary:hover { box-shadow: 0 6px 28px rgba(243,156,18,0.5); }
-    .btn-secondary {
-      background: rgba(255,255,255,0.08);
-      color: rgba(255,255,255,0.85);
-      border: 1px solid rgba(255,255,255,0.12);
-    }
-    .btn-secondary:hover { background: rgba(255,255,255,0.13); }
-    .btn + .btn { margin-top: 10px; }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
-
-/* ── Error message ── */
-    .error-msg {
-      background: rgba(231,76,60,0.15);
-      border: 1px solid rgba(231,76,60,0.4);
-      border-radius: 8px;
-      color: #e74c3c;
-      font-size: 13px;
-      padding: 10px 14px;
-      margin-bottom: 14px;
-      display: none;
-    }
-    .error-msg.show { display: block; }
-
-    /* ── Lobby screen ── */
-    .lobby-card { width: 520px; }
-
-    .room-code-box {
-      background: rgba(243,156,18,0.1);
-      border: 2px solid rgba(243,156,18,0.3);
-      border-radius: 14px;
-      text-align: center;
-      padding: 16px 20px;
-      margin-bottom: 22px;
-    }
-    .room-code-box .label {
-      font-size: 11px; letter-spacing: 2px;
-      color: rgba(255,255,255,0.45); text-transform: uppercase; margin-bottom: 6px;
-    }
-    .room-code-box .code {
-      font-size: 42px; font-weight: 900; letter-spacing: 12px;
-      color: #f39c12; font-variant-numeric: tabular-nums;
-    }
-    .room-code-box .copy-hint {
-      font-size: 11px; color: rgba(255,255,255,0.3);
-      margin-top: 4px; cursor: pointer;
-    }
-    .room-code-box .copy-hint:hover { color: #f39c12; }
-
-    .player-slots {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 20px;
-    }
-    .player-slot {
-      background: rgba(255,255,255,0.04);
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 10px;
-      padding: 12px 14px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 14px;
-    }
-    .player-slot.filled { border-color: rgba(255,255,255,0.2); background: rgba(255,255,255,0.07); }
-    .player-slot.me { border-color: rgba(243,156,18,0.5); background: rgba(243,156,18,0.06); }
-    .slot-dot {
-      width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
-      border: 2px solid rgba(255,255,255,0.2);
-    }
-    .slot-name { font-weight: 600; }
-    .slot-team { font-size: 11px; color: rgba(255,255,255,0.4); }
-    .slot-empty .slot-name { color: rgba(255,255,255,0.25); font-weight: 400; font-style: italic; }
-
-    .lobby-status {
-      text-align: center; font-size: 14px;
-      color: rgba(255,255,255,0.55); margin-bottom: 18px;
-    }
-    .lobby-status .waiting { animation: pulse 1.5s ease-in-out infinite; }
-    @keyframes pulse { 0%,100%{opacity:.5} 50%{opacity:1} }
-
-    .countdown-overlay {
-      position: fixed; inset: 0;
-      background: rgba(0,0,0,0.7);
-      display: none; align-items: center; justify-content: center;
-      z-index: 100;
-      flex-direction: column;
-    }
-    .countdown-overlay.show { display: flex; }
-    .countdown-num {
-      font-size: 120px; font-weight: 900;
-      background: linear-gradient(135deg, #f39c12, #f1c40f);
+    #main-nav .nav-brand .brand-text {
+      font-size: 15px; font-weight: 800; letter-spacing: 0.5px;
+      background: linear-gradient(135deg, #d4a017, #f0c040);
       -webkit-background-clip: text; -webkit-text-fill-color: transparent;
       background-clip: text;
-      animation: cntBounce 1s ease;
     }
-    @keyframes cntBounce { 0%{transform:scale(2);opacity:0} 60%{transform:scale(0.9)} 100%{transform:scale(1);opacity:1} }
-    .countdown-text { font-size: 20px; color: rgba(255,255,255,0.7); margin-top: 10px; }
+    #main-nav .nav-links {
+      display: flex; gap: 4px; align-items: center;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted); font-family: inherit;
+      font-size: 13px; font-weight: 600; letter-spacing: 0.3px;
+      padding: 8px 16px; border-radius: 8px; cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.06); color: var(--text); }
+    .nav-btn.active { background: rgba(179,41,66,0.15); color: var(--primary); }
+    .nav-btn.join-cta {
+      background: var(--primary); color: #fff; padding: 8px 20px;
+      box-shadow: 0 2px 12px rgba(179,41,66,0.4);
+    }
+    .nav-btn.join-cta:hover { background: #8f2135; color: #fff; }
 
-    /* ── Game screen ── */
-    #game-screen {
-      flex-direction: column;
-      background: #04080f;
-      min-height: 100vh;
-      min-height: 100dvh;
-    }
+    /* ── Page wrapper ── */
+    .page { width: 100%; max-width: 1180px; margin: 0 auto; padding: 32px 24px 60px; flex: 1; }
 
-    #hud {
-      width: 1100px;
-      max-width: 95vw;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 0 6px;
-      flex-shrink: 0;
+    /* ── HOME screen ── */
+    #s-home { background: var(--bg); }
+    .home-hero {
+      text-align: center; padding: 40px 0 36px;
     }
-
-    .score-block {
-      display: flex;
-      align-items: center;
-      gap: 6px;
+    .home-hero .hero-badge {
+      display: inline-block; background: rgba(192,57,43,0.18);
+      border: 1px solid rgba(192,57,43,0.4); border-radius: 20px;
+      padding: 5px 16px; font-size: 11px; font-weight: 800; letter-spacing: 2px;
+      color: var(--primary); text-transform: uppercase; margin-bottom: 18px;
     }
-    .team-label {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
+    .home-hero h1 {
+      font-size: clamp(36px, 5vw, 58px); font-weight: 900; letter-spacing: -1.5px;
+      line-height: 1.05;
+      background: linear-gradient(135deg, #fff 0%, #d4a017 60%, #e88a00 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
     }
-    .team-score {
-      font-size: 32px;
-      font-weight: 900;
-      min-width: 38px;
-      text-align: center;
+    .home-hero .hero-sub {
+      font-size: 15px; color: var(--muted); margin-top: 10px; letter-spacing: 0.3px;
     }
-    .score-sep {
-      font-size: 22px;
-      color: rgba(255,255,255,0.3);
-      margin: 0 4px;
+    /* Stats row */
+    .stats-row {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+      margin-bottom: 32px;
     }
-    .timer-block {
-      text-align: center;
+    .stat-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px 18px;
     }
-    .timer-value {
-      font-size: 26px;
-      font-weight: 800;
+    .stat-card .stat-num {
+      font-size: 34px; font-weight: 900; color: var(--gold); line-height: 1;
       font-variant-numeric: tabular-nums;
-      color: #fff;
     }
-    .timer-value.urgent { color: #e74c3c; animation: timerBlink 0.5s ease-in-out infinite; }
-    @keyframes timerBlink { 0%,100%{opacity:1} 50%{opacity:0.4} }
-    .timer-label {
-      font-size: 10px;
-      color: rgba(255,255,255,0.35);
-      letter-spacing: 2px;
-      text-transform: uppercase;
+    .stat-card .stat-label {
+      font-size: 11px; color: var(--muted); margin-top: 5px;
+      font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
     }
+    /* Main panels row */
+    .home-panels {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+    }
+    .panel {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 24px;
+    }
+    .panel-title {
+      font-size: 11px; font-weight: 800; letter-spacing: 2px;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 18px;
+    }
+    /* Join panel */
+    .join-panel .join-name-input,
+    .join-panel .join-code-input {
+      width: 100%; background: rgba(255,255,255,0.05);
+      border: 1.5px solid var(--border); border-radius: 10px;
+      color: var(--text); font-family: inherit; font-size: 15px;
+      padding: 13px 16px; outline: none;
+      transition: border-color 0.2s; -webkit-appearance: none;
+    }
+    .join-panel .join-code-input {
+      font-size: 22px; font-weight: 800; letter-spacing: 8px;
+      text-align: center; text-transform: uppercase; margin-top: 12px;
+    }
+    .join-panel .join-code-input::placeholder { font-size: 13px; letter-spacing: 1px; }
+    .join-panel input:focus { border-color: var(--primary); }
+    .join-panel .join-btn {
+      width: 100%; margin-top: 14px; padding: 15px;
+      background: var(--primary); color: #fff; border: none;
+      border-radius: 10px; font-family: inherit; font-size: 16px; font-weight: 800;
+      cursor: pointer; transition: background 0.15s, transform 0.1s;
+      letter-spacing: 0.3px;
+    }
+    .join-panel .join-btn:hover { background: #8f2135; }
+    .join-panel .join-btn:active { transform: scale(0.98); }
+    .join-panel .field-label {
+      font-size: 10px; font-weight: 700; letter-spacing: 1.5px;
+      text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 6px;
+    }
+    .join-panel .field-label + * { margin-top: 0; }
+    .field-sep { height: 1px; background: var(--border); margin: 16px 0; }
+    /* Recent results */
+    .results-list { display: flex; flex-direction: column; gap: 8px; }
+    .result-row {
+      display: flex; align-items: center; justify-content: space-between;
+      background: rgba(255,255,255,0.03); border-radius: 8px; padding: 10px 14px;
+    }
+    .result-teams { font-size: 13px; font-weight: 600; }
+    .result-score {
+      font-size: 16px; font-weight: 900; letter-spacing: 2px;
+      font-variant-numeric: tabular-nums; color: var(--gold);
+    }
+    .result-round { font-size: 11px; color: var(--muted); }
+    .no-results { color: var(--muted); font-size: 13px; text-align: center; padding: 20px 0; }
+    #home-err {
+      background: rgba(179,41,66,0.12); border: 1px solid rgba(179,41,66,0.35);
+      border-radius: 8px; color: #B32942; font-size: 13px; padding: 10px 14px;
+      margin-top: 10px; display: none;
+    }
+    #home-err.show { display: block; }
 
-    #canvas-wrap {
-      position: relative;
+    /* ── STANDINGS screen ── */
+    #s-standings { background: var(--bg); }
+    .standings-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 24px; }
+    .table-wrap { overflow-x: auto; }
+    table.standings-table {
+      width: 100%; border-collapse: collapse; font-size: 13px;
+    }
+    table.standings-table th {
+      text-align: left; padding: 8px 12px; font-size: 10px; font-weight: 800;
+      letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    table.standings-table th:not(:first-child) { text-align: center; }
+    table.standings-table td {
+      padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.04);
+      vertical-align: middle;
+    }
+    table.standings-table td:not(:first-child):not(:nth-child(2)) { text-align: center; }
+    table.standings-table tr:hover td { background: rgba(255,255,255,0.02); }
+    .rank-num {
+      width: 28px; height: 28px; border-radius: 50%; display: inline-flex;
+      align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 800; margin-right: 4px;
+      background: rgba(255,255,255,0.06); color: var(--muted);
       flex-shrink: 0;
     }
-
-    #gameCanvas {
-      display: block;
-      border-radius: 6px;
-      cursor: crosshair;
-      touch-action: none;
-      -webkit-tap-highlight-color: transparent;
+    .rank-num.top1 { background: #d4a017; color: #000; }
+    .rank-num.top2 { background: #94a3b8; color: #000; }
+    .rank-num.top3 { background: #b45309; color: #fff; }
+    .team-cell { display: flex; align-items: center; gap: 10px; }
+    .team-cell .t-name { font-weight: 700; }
+    .team-cell .t-players { font-size: 11px; color: var(--muted); }
+    .pts-cell { font-size: 15px; font-weight: 900; color: var(--gold); }
+    /* Schedule list */
+    .round-header {
+      font-size: 11px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase;
+      color: var(--muted); padding: 14px 0 8px; margin-top: 8px;
+      border-top: 1px solid var(--border); display: flex; align-items: center; gap: 8px;
     }
+    .round-header:first-child { border-top: none; margin-top: 0; padding-top: 0; }
+    .match-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 14px; border-radius: 8px; margin-bottom: 4px;
+      background: rgba(255,255,255,0.03);
+    }
+    .match-row .m-teams { font-size: 13px; font-weight: 600; }
+    .match-row .m-score {
+      font-size: 14px; font-weight: 900; color: var(--gold); font-variant-numeric: tabular-nums; letter-spacing: 2px;
+    }
+    .match-badge {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.5px; padding: 3px 8px; border-radius: 6px;
+    }
+    .badge-done    { background: rgba(34,197,94,0.15); color: #22c55e; }
+    .badge-active  { background: rgba(212,160,23,0.2); color: var(--gold); animation: badgePulse 1s ease infinite; }
+    .badge-pending { background: rgba(255,255,255,0.07); color: var(--muted); }
+    @keyframes badgePulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
 
+    /* ── LEADERBOARD screen ── */
+    #s-leaderboard { background: var(--bg); }
+    .podium-row {
+      display: flex; gap: 16px; justify-content: center; margin-bottom: 32px; align-items: flex-end;
+    }
+    .podium-item {
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .podium-icon { font-size: 36px; }
+    .podium-name { font-size: 15px; font-weight: 800; }
+    .podium-team { font-size: 11px; color: var(--muted); }
+    .podium-goals { font-size: 22px; font-weight: 900; }
+    .podium-item.p1 .podium-goals { color: #d4a017; }
+    .podium-item.p2 .podium-goals { color: #94a3b8; }
+    .podium-item.p3 .podium-goals { color: #b45309; }
+    .podium-block {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px 12px 0 0; width: 140px;
+    }
+    .podium-item.p1 .podium-block { height: 70px; border-color: rgba(212,160,23,0.3); background: rgba(212,160,23,0.08); }
+    .podium-item.p2 .podium-block { height: 50px; }
+    .podium-item.p3 .podium-block { height: 40px; }
+    table.scorer-table {
+      width: 100%; border-collapse: collapse; font-size: 14px; max-width: 700px; margin: 0 auto;
+    }
+    table.scorer-table th {
+      text-align: left; padding: 8px 16px;
+      font-size: 10px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase;
+      color: var(--muted); border-bottom: 1px solid var(--border);
+    }
+    table.scorer-table th:last-child { text-align: center; }
+    table.scorer-table td { padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+    table.scorer-table td:last-child { text-align: center; }
+    table.scorer-table tr:hover td { background: rgba(255,255,255,0.02); }
+    .scorer-rank { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; background: rgba(255,255,255,0.07); color: var(--muted); }
+    .scorer-goals-cell { font-size: 20px; font-weight: 900; color: var(--gold); }
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); font-size: 15px; }
+    .empty-state .e-icon { font-size: 48px; margin-bottom: 12px; }
+
+    /* ── LOBBY screen ── */
+    #s-lobby {
+      background: radial-gradient(ellipse at top, #0f1e38 0%, var(--bg) 60%);
+      justify-content: center; align-items: center;
+    }
+    .lobby-box {
+      width: 540px; max-width: 96vw;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; padding: 36px 40px;
+    }
+    .lobby-top {
+      text-align: center; margin-bottom: 28px;
+    }
+    .lobby-top .lobby-match-tag {
+      font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 10px;
+    }
+    .lobby-top .lobby-vs {
+      font-size: 22px; font-weight: 900; color: var(--text);
+    }
+    .lobby-top .lobby-vs .vs-sep { color: var(--muted); margin: 0 10px; font-weight: 400; }
+    .lobby-top .lobby-vs .vs-t0 { color: var(--red); }
+    .lobby-top .lobby-vs .vs-t1 { color: var(--blue); }
+    .code-box {
+      background: rgba(255,255,255,0.04); border: 1.5px dashed rgba(212,160,23,0.35);
+      border-radius: 12px; text-align: center; padding: 16px 20px; margin-bottom: 24px;
+    }
+    .code-box .code-label { font-size: 10px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-bottom: 6px; }
+    .code-box .code-value {
+      font-size: 46px; font-weight: 900; letter-spacing: 14px; color: var(--gold);
+      font-variant-numeric: tabular-nums;
+    }
+    .code-box .code-copy { font-size: 11px; color: var(--muted); margin-top: 4px; cursor: pointer; }
+    .code-box .code-copy:hover { color: var(--gold); }
+    .slot-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px;
+    }
+    .slot-item {
+      background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 14px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .slot-item.filled { border-color: rgba(255,255,255,0.15); }
+    .slot-item.me { border-color: rgba(212,160,23,0.4); background: rgba(212,160,23,0.05); }
+    .slot-dot { width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0; border: 2px solid rgba(255,255,255,0.15); }
+    .slot-info .slot-name { font-size: 14px; font-weight: 700; }
+    .slot-info .slot-team { font-size: 11px; color: var(--muted); }
+    .slot-empty .slot-name { color: var(--muted); font-style: italic; font-weight: 400; }
+    .lobby-status { text-align: center; font-size: 14px; color: var(--muted); margin-bottom: 18px; }
+    .lobby-status .waiting { animation: ldPulse 1.5s ease-in-out infinite; }
+    @keyframes ldPulse { 0%,100%{opacity:.4} 50%{opacity:1} }
+    .btn-secondary {
+      width: 100%; padding: 13px; background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border); border-radius: 10px;
+      color: var(--text); font-family: inherit; font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: background 0.15s;
+    }
+    .btn-secondary:hover { background: rgba(255,255,255,0.1); }
+
+    /* ── GAME screen ── */
+    #s-game {
+      background: #04080f; justify-content: flex-start;
+      align-items: center; overflow: hidden; padding: 0;
+    }
+    #hud {
+      width: 100%; max-width: 1200px;
+      display: flex; align-items: center; justify-content: center;
+      gap: 0; flex-shrink: 0; padding: 0;
+      background: #080e1e; border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .hud-team {
+      flex: 1; display: flex; align-items: center; gap: 12px;
+      padding: 10px 20px; min-width: 0;
+    }
+    .hud-team.right { flex-direction: row-reverse; padding: 10px 20px; }
+    .hud-team-color { width: 4px; height: 40px; border-radius: 3px; flex-shrink: 0; }
+    .hud-team-info { min-width: 0; }
+    .hud-team-name {
+      font-size: 13px; font-weight: 800; letter-spacing: 0.3px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .hud-team-players { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hud-center {
+      display: flex; align-items: center; gap: 20px; flex-shrink: 0;
+      padding: 8px 28px;
+      border-left: 1px solid rgba(255,255,255,0.06);
+      border-right: 1px solid rgba(255,255,255,0.06);
+    }
+    .hud-score { font-size: 52px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; }
+    .hud-score.s0 { color: var(--red); }
+    .hud-score.s1 { color: var(--blue); }
+    .hud-sep { font-size: 28px; color: rgba(255,255,255,0.2); }
+    .hud-timer-wrap { text-align: center; }
+    .hud-timer { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; display: block; }
+    .hud-timer.urgent { color: #ef4444; animation: timerBlink 0.5s ease-in-out infinite; }
+    @keyframes timerBlink { 0%,100%{opacity:1} 50%{opacity:0.35} }
+    .hud-timer-label { font-size: 9px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+    #canvas-wrap { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; width: 100%; }
+    #gameCanvas { display: block; cursor: crosshair; touch-action: none; -webkit-tap-highlight-color: transparent; }
     #goal-banner {
       position: absolute; inset: 0;
       display: flex; align-items: center; justify-content: center;
-      pointer-events: none; opacity: 0;
-      transition: opacity 0.3s;
+      pointer-events: none; opacity: 0; transition: opacity 0.25s;
     }
     #goal-banner.show { opacity: 1; }
     .goal-text {
-      font-size: 72px; font-weight: 900;
-      text-transform: uppercase; letter-spacing: 6px;
-      text-shadow: 0 0 40px currentColor;
+      font-size: 80px; font-weight: 900; text-transform: uppercase;
+      letter-spacing: 6px; text-shadow: 0 0 50px currentColor;
       animation: goalPop 0.4s cubic-bezier(0.34,1.56,0.64,1);
     }
-    @keyframes goalPop { 0%{transform:scale(0.2) rotate(-10deg);opacity:0} 100%{transform:scale(1) rotate(0deg);opacity:1} }
+    @keyframes goalPop { 0%{transform:scale(0.15) rotate(-12deg);opacity:0} 100%{transform:scale(1);opacity:1} }
+    .controls-hint { font-size: 11px; color: rgba(255,255,255,0.2); text-align: center; padding: 5px 0; letter-spacing: 0.4px; }
 
-    /* ── End screen ── */
-    .winner-card { width: 480px; text-align: center; }
-    .winner-trophy { font-size: 72px; margin-bottom: 14px; }
-    .winner-title { font-size: 14px; letter-spacing: 3px; text-transform: uppercase; color: rgba(255,255,255,0.45); margin-bottom: 8px; }
-    .winner-name {
-      font-size: 36px; font-weight: 900;
-      background: linear-gradient(135deg, #f39c12, #f1c40f);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-      background-clip: text; margin-bottom: 16px;
+    /* ── END screen ── */
+    #s-end {
+      background: radial-gradient(ellipse at top, #0f1e38 0%, var(--bg) 60%);
+      justify-content: center; align-items: center;
     }
-    .final-score {
-      font-size: 52px; font-weight: 900; letter-spacing: 6px;
-      margin-bottom: 28px;
-      font-variant-numeric: tabular-nums;
+    .end-box {
+      width: 540px; max-width: 96vw;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; padding: 36px 40px; text-align: center;
     }
-    .scorers-row {
-      display: flex; justify-content: center; gap: 28px;
-      margin-bottom: 28px;
+    .end-trophy { font-size: 64px; margin-bottom: 12px; }
+    .end-result-label { font-size: 12px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+    .end-team-name {
+      font-size: 28px; font-weight: 900; margin-bottom: 6px;
+      background: linear-gradient(135deg, var(--gold), #f0c040);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
     }
-    .team-chip {
-      padding: 6px 16px; border-radius: 20px;
-      font-size: 13px; font-weight: 700;
+    .end-score {
+      font-size: 54px; font-weight: 900; letter-spacing: 8px;
+      margin-bottom: 24px; font-variant-numeric: tabular-nums;
     }
+    .end-scorers { margin-bottom: 24px; text-align: left; }
+    .end-scorers-title { font-size: 10px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); text-align: center; margin-bottom: 12px; }
+    .scorer-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 14px; border-radius: 8px; margin-bottom: 6px;
+      background: rgba(255,255,255,0.04); border-left: 3px solid transparent;
+    }
+    .sc-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .sc-name { flex: 1; font-size: 14px; font-weight: 600; }
+    .sc-goals { font-size: 15px; font-weight: 900; }
+    .end-btn-row { display: flex; gap: 10px; }
+    .btn-primary {
+      flex: 1; padding: 14px; background: var(--primary); color: #fff; border: none;
+      border-radius: 10px; font-family: inherit; font-size: 14px; font-weight: 700;
+      cursor: pointer; transition: background 0.15s, transform 0.1s;
+    }
+    .btn-primary:hover { background: #8f2135; }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-outline {
+      flex: 1; padding: 14px; background: none;
+      border: 1.5px solid var(--border); border-radius: 10px;
+      color: var(--text); font-family: inherit; font-size: 14px; font-weight: 700;
+      cursor: pointer; transition: background 0.15s;
+    }
+    .btn-outline:hover { background: rgba(255,255,255,0.06); }
 
-    /* ── Disconnected overlay ── */
-    #dc-overlay {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.82);
+    /* ── Overlays ── */
+    #countdown-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75);
       display: none; align-items: center; justify-content: center;
-      z-index: 200; flex-direction: column; gap: 16px; text-align: center;
+      z-index: 500; flex-direction: column; gap: 10px;
+    }
+    #countdown-overlay.show { display: flex; }
+    .cnt-num {
+      font-size: 130px; font-weight: 900; line-height: 1;
+      background: linear-gradient(135deg, var(--gold), #f0c040);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      animation: cntBounce 0.9s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    @keyframes cntBounce { 0%{transform:scale(2.2);opacity:0} 100%{transform:scale(1);opacity:1} }
+    .cnt-label { font-size: 18px; color: rgba(255,255,255,0.6); }
+    #dc-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+      display: none; align-items: center; justify-content: center;
+      z-index: 600; flex-direction: column; gap: 14px; text-align: center; padding: 20px;
     }
     #dc-overlay.show { display: flex; }
-    #dc-overlay h2 { font-size: 24px; color: #e74c3c; }
-    #dc-overlay p  { color: rgba(255,255,255,0.6); font-size: 15px; }
+    #dc-overlay h2 { font-size: 22px; color: #ef4444; }
+    #dc-overlay p  { color: var(--muted); font-size: 14px; max-width: 340px; }
 
-    /* ── Mobile hint ── */
-    .controls-hint {
-      font-size: 11px; color: rgba(255,255,255,0.25);
-      text-align: center; margin-top: 8px; letter-spacing: 0.5px;
-    }
-
-    /* ── Portrait mode warning (phones only) ── */
+    /* ── Portrait overlay ── */
     #portrait-overlay {
-      display: none;
-      position: fixed; inset: 0;
-      background: #080e1a;
-      z-index: 1000;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 40px;
-      gap: 16px;
+      display: none; position: fixed; inset: 0; background: #080e1a; z-index: 1000;
+      flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 40px; gap: 16px;
     }
-    #portrait-overlay .rotate-icon {
-      font-size: 56px;
-      animation: rotateHint 2s ease-in-out infinite;
+    #portrait-overlay .ri { font-size: 52px; animation: rotateHint 2s ease-in-out infinite; }
+    @keyframes rotateHint { 0%,100%{transform:rotate(0)} 40%,60%{transform:rotate(90deg)} }
+    #portrait-overlay h2 { font-size: 20px; font-weight: 800; color: var(--gold); }
+    #portrait-overlay p  { font-size: 13px; color: var(--muted); max-width: 250px; }
+    @media (max-width: 680px) and (orientation: portrait) { #portrait-overlay { display: flex; } }
+
+    /* ── Team Registration ── */
+    .team-reg-section { margin-bottom: 24px; }
+    .reg-section-label {
+      font-size: 11px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 12px;
     }
-    @keyframes rotateHint {
-      0%,100% { transform: rotate(0deg); }
-      40%      { transform: rotate(90deg); }
-      60%      { transform: rotate(90deg); }
+    .reg-tabs {
+      display: flex; border-radius: 12px 12px 0 0; overflow: hidden;
+      border: 1px solid var(--border); border-bottom: none;
     }
-    #portrait-overlay h2 {
-      font-size: 22px; font-weight: 800; color: #f39c12;
+    .reg-tab {
+      flex: 1; padding: 12px 16px; background: rgba(255,255,255,0.03);
+      border: none; color: var(--muted); font-family: inherit; font-size: 13px;
+      font-weight: 700; cursor: pointer; transition: .15s; letter-spacing: 0.3px;
     }
-    #portrait-overlay p {
-      font-size: 14px; color: rgba(255,255,255,0.55); max-width: 260px;
+    .reg-tab.active { background: var(--card); color: var(--text); }
+    .reg-form {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 0 0 var(--radius) var(--radius); padding: 22px 24px;
     }
-    /* Show overlay only when phone is held portrait */
-    @media (max-width: 680px) and (orientation: portrait) {
-      #portrait-overlay { display: flex; }
+    .reg-input {
+      width: 100%; background: rgba(255,255,255,0.05); border: 1.5px solid var(--border);
+      border-radius: 8px; color: var(--text); font-family: inherit; font-size: 14px;
+      padding: 11px 14px; outline: none; transition: border-color 0.2s; margin-bottom: 10px;
+      -webkit-appearance: none;
     }
+    .reg-input:focus { border-color: var(--primary); }
+    .reg-input::placeholder { color: rgba(232,237,245,0.28); }
+    .reg-code-input {
+      text-align: center; font-size: 22px; font-weight: 800;
+      letter-spacing: 8px; text-transform: uppercase;
+    }
+    .reg-btn {
+      width: 100%; padding: 13px; background: var(--primary); color: #fff; border: none;
+      border-radius: 8px; font-family: inherit; font-size: 14px; font-weight: 700;
+      cursor: pointer; transition: background .15s;
+    }
+    .reg-btn:hover { background: #8f2135; }
+    .reg-btn:disabled { opacity: .45; cursor: not-allowed; }
+    .reg-err { color: #ef4444; font-size: 12px; margin-top: 8px; display: none; }
+    .reg-err.show { display: block; }
+    /* My team card */
+    .my-team-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px 24px;
+      display: flex; align-items: center; gap: 20px;
+    }
+    .jersey-badge {
+      width: 72px; height: 72px; border-radius: 14px;
+      background: linear-gradient(135deg, #1a2a4a, #0d1628);
+      border: 1px solid rgba(212,160,23,0.3);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .jersey-badge .j-num { font-size: 28px; font-weight: 900; color: var(--gold); line-height: 1; }
+    .jersey-badge .j-lbl { font-size: 9px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-top: 3px; }
+    .my-team-info { flex: 1; min-width: 0; }
+    .my-team-name { font-size: 19px; font-weight: 900; letter-spacing: -0.3px; }
+    .my-team-player { font-size: 13px; color: var(--muted); margin-top: 3px; }
+    .team-status-row { display: flex; align-items: center; gap: 7px; margin-top: 10px; font-size: 12px; font-weight: 600; }
+    .status-pip { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .status-pip.green { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+    .status-pip.amber { background: #f59e0b; animation: livePulse 1.8s ease-in-out infinite; }
+    .mate-slot {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(255,255,255,0.04); border-radius: 8px;
+      padding: 8px 12px; margin-top: 8px; font-size: 12px;
+    }
+    .mate-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .mate-dot.waiting { background: rgba(255,255,255,0.2); }
+    .mate-dot.joined { background: #22c55e; box-shadow: 0 0 5px #22c55e; }
+    .my-team-actions { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+    .wa-btn {
+      display: flex; align-items: center; gap: 7px; padding: 10px 16px;
+      background: #25D366; color: #fff; border: none; border-radius: 8px;
+      font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+      white-space: nowrap; text-decoration: none;
+    }
+    .wa-btn:hover { background: #1fba59; }
+    .reg-invite-box {
+      background: rgba(212,160,23,0.07); border: 1.5px dashed rgba(212,160,23,0.3);
+      border-radius: 10px; padding: 12px 16px; text-align: center; margin-bottom: 12px;
+    }
+    .reg-invite-label { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+    .reg-invite-code { font-size: 36px; font-weight: 900; letter-spacing: 10px; color: var(--gold); font-variant-numeric: tabular-nums; }
+    .clear-reg {
+      font-size: 11px; color: var(--muted); cursor: pointer; background: none;
+      border: none; font-family: inherit; padding: 4px; text-align: center; width: 100%;
+    }
+    .clear-reg:hover { color: var(--red); }
+
+    /* ── Utility ── */
+    .section-title {
+      font-size: 22px; font-weight: 900; margin-bottom: 6px;
+    }
+    .section-sub { font-size: 13px; color: var(--muted); margin-bottom: 28px; }
+    .badge {
+      display: inline-block; padding: 3px 10px; border-radius: 20px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.5px;
+    }
+    .badge-tournament { background: rgba(212,160,23,0.18); color: var(--gold); border: 1px solid rgba(212,160,23,0.3); }
+
+    /* ══════════════════════════════════════════
+       SPLASH / INTRO SCREEN
+    ══════════════════════════════════════════ */
+    #s-splash {
+      background: #03060d;
+      justify-content: center; align-items: center;
+      overflow: hidden; position: relative;
+    }
+    #splash-particles { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+
+    /* 3D Pitch */
+    .splash-pitch-wrap {
+      position: absolute; bottom: -90px; left: 50%;
+      transform: translateX(-50%);
+      perspective: 750px;
+      width: clamp(600px, 94vw, 1100px);
+      pointer-events: none; z-index: 1;
+    }
+    .splash-pitch {
+      width: 100%; height: 380px;
+      transform: rotateX(56deg); transform-origin: center bottom;
+      background: linear-gradient(180deg, #30c765 0%, #1f9345 50%, #115429 100%);
+      border: 3px solid rgba(255,255,255,0.5);
+      position: relative; overflow: hidden;
+      box-shadow: 0 0 100px rgba(30,200,80,0.18), inset 0 0 80px rgba(0,0,0,0.35);
+    }
+    .splash-pitch::before {
+      content: ''; position: absolute; inset: 0;
+      background: repeating-linear-gradient(90deg, transparent, transparent 55px, rgba(0,0,0,0.06) 55px, rgba(0,0,0,0.06) 110px);
+    }
+    .sp-line-v { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,0.55); transform: translateX(-50%); }
+    .sp-circle { position: absolute; left: 50%; top: 50%; width: 150px; height: 150px; transform: translate(-50%,-50%); border: 2px solid rgba(255,255,255,0.55); border-radius: 50%; }
+    .sp-center-dot { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; transform: translate(-50%,-50%); background: rgba(255,255,255,0.6); border-radius: 50%; }
+    .sp-box-l { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 130px; height: 230px; border: 2px solid rgba(255,255,255,0.45); border-left: none; }
+    .sp-box-r { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 130px; height: 230px; border: 2px solid rgba(255,255,255,0.45); border-right: none; }
+    .sp-goal-l { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 40px; height: 120px; border: 2.5px solid rgba(192,57,43,0.7); background: rgba(192,57,43,0.08); border-left: none; }
+    .sp-goal-r { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 40px; height: 120px; border: 2.5px solid rgba(36,113,163,0.7); background: rgba(36,113,163,0.08); border-right: none; }
+    .sp-line-h-top { position: absolute; top: 0; left: 0; right: 0; height: 2px; background: rgba(255,255,255,0.55); }
+    .sp-line-h-bot { position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: rgba(255,255,255,0.55); }
+    .splash-pitch-glow { position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); width: 70%; height: 140px; background: radial-gradient(ellipse at center, rgba(40,200,80,0.22) 0%, transparent 70%); pointer-events: none; z-index: 3; }
+
+    /* Splash content */
+    .splash-content {
+      position: relative; z-index: 10;
+      display: flex; flex-direction: column; align-items: center;
+      text-align: center; padding-bottom: 230px;
+    }
+    .splash-collab { font-size: 11px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase; color: rgba(255,255,255,0.28); margin-bottom: 26px; animation: splashFadeUp 0.8s ease 0.1s both; }
+    .splash-logos { display: flex; align-items: center; gap: 22px; margin-bottom: 30px; animation: splashFadeUp 0.9s ease 0.25s both; }
+    .splash-logos img { height: 58px; object-fit: contain; filter: drop-shadow(0 0 18px rgba(255,255,255,0.14)); }
+    .splash-logo-sep { font-size: 22px; color: rgba(255,255,255,0.2); font-weight: 300; }
+    .splash-title-wrap { position: relative; margin-bottom: 6px; animation: splashFadeUp 0.9s ease 0.4s both; }
+    .splash-title { font-size: clamp(72px, 13vw, 128px); font-weight: 900; letter-spacing: -4px; line-height: 1; background: linear-gradient(140deg, #ffffff 0%, #ffe070 35%, #d4a017 60%, #ffffff 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .splash-title-shadow { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(212,160,23,0.28) 0%, transparent 60%); filter: blur(28px); z-index: -1; }
+    .splash-year-tag { font-size: 12px; font-weight: 800; letter-spacing: 8px; text-transform: uppercase; color: rgba(212,160,23,0.65); margin-bottom: 18px; animation: splashFadeUp 0.9s ease 0.5s both; }
+    .splash-tagline { font-size: 15px; color: rgba(232,237,245,0.42); letter-spacing: 0.3px; margin-bottom: 42px; max-width: 440px; animation: splashFadeUp 0.9s ease 0.6s both; }
+    .splash-ctas { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; animation: splashFadeUp 0.9s ease 0.8s both; }
+    .btn-enter-arena {
+      padding: 18px 50px;
+      background: linear-gradient(135deg, #B32942 0%, #d63558 100%);
+      color: #fff; border: none; border-radius: 50px;
+      font-family: inherit; font-size: 17px; font-weight: 800; cursor: pointer;
+      letter-spacing: 0.3px; position: relative; overflow: hidden;
+      box-shadow: 0 0 32px rgba(179,41,66,0.5), 0 0 80px rgba(179,41,66,0.18);
+      transition: transform 0.15s, box-shadow 0.15s;
+      animation: arenaBtnPulse 2.5s ease-in-out 1.2s infinite;
+    }
+    .btn-enter-arena::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,255,255,0.18) 0%, transparent 60%); }
+    .btn-enter-arena:hover { transform: translateY(-3px) scale(1.03); box-shadow: 0 0 48px rgba(179,41,66,0.65), 0 0 110px rgba(179,41,66,0.3); animation: none; }
+    .btn-enter-arena:active { transform: scale(0.97); }
+    @keyframes arenaBtnPulse {
+      0%,100% { box-shadow: 0 0 32px rgba(179,41,66,0.5), 0 0 80px rgba(179,41,66,0.18); }
+      50%     { box-shadow: 0 0 52px rgba(179,41,66,0.7), 0 0 110px rgba(179,41,66,0.35); }
+    }
+    .btn-rules-splash { padding: 18px 36px; background: rgba(255,255,255,0.07); color: var(--text); border: 1px solid rgba(255,255,255,0.14); border-radius: 50px; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; letter-spacing: 0.3px; backdrop-filter: blur(12px); transition: all 0.2s; }
+    .btn-rules-splash:hover { background: rgba(255,255,255,0.13); border-color: rgba(255,255,255,0.28); transform: translateY(-2px); }
+    .splash-scroll { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); font-size: 10px; letter-spacing: 4px; color: rgba(255,255,255,0.16); text-transform: uppercase; z-index: 10; animation: scrollBounce 2.2s ease-in-out infinite; }
+    @keyframes scrollBounce { 0%,100% { transform: translateX(-50%) translateY(0); opacity: 0.16; } 50% { transform: translateX(-50%) translateY(-8px); opacity: 0.32; } }
+    @keyframes splashFadeUp { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ══════════════════════════════════════════
+       BACKGROUND ORBS (global, always visible)
+    ══════════════════════════════════════════ */
+    .bg-orb { position: fixed; border-radius: 50%; pointer-events: none; z-index: 0; filter: blur(90px); opacity: 0.1; }
+    .bg-orb-1 { width: 660px; height: 660px; background: #1a3f8a; top: -220px; left: -200px; animation: orbDrift1 20s ease-in-out infinite; }
+    .bg-orb-2 { width: 560px; height: 560px; background: #7a1a1a; bottom: -160px; right: -160px; animation: orbDrift2 26s ease-in-out infinite; }
+    .bg-orb-3 { width: 420px; height: 420px; background: #1a5a2a; top: 44%; left: 36%; animation: orbDrift3 17s ease-in-out infinite; }
+    @keyframes orbDrift1 { 0%,100%{transform:translate(0,0) scale(1)} 33%{transform:translate(80px,70px) scale(1.1)} 66%{transform:translate(-50px,110px) scale(0.95)} }
+    @keyframes orbDrift2 { 0%,100%{transform:translate(0,0) scale(1)} 40%{transform:translate(-90px,-70px) scale(1.08)} 70%{transform:translate(55px,-110px) scale(0.92)} }
+    @keyframes orbDrift3 { 0%,100%{transform:translate(0,0); opacity:0.1} 50%{transform:translate(-70px,90px); opacity:0.06} }
+
+    /* ══════════════════════════════════════════
+       RULES MODAL
+    ══════════════════════════════════════════ */
+    #rules-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.82); backdrop-filter: blur(18px); z-index: 5000; display: none; align-items: center; justify-content: center; padding: 20px; }
+    #rules-modal.show { display: flex; }
+    .rules-box { width: 680px; max-width: 100%; max-height: 90vh; overflow-y: auto; background: linear-gradient(150deg, #0a1422 0%, #101d30 60%, #0d1828 100%); border: 1px solid rgba(255,255,255,0.1); border-radius: 24px; padding: 40px 44px; box-shadow: 0 40px 120px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.05); animation: rulesIn 0.38s cubic-bezier(0.34,1.56,0.64,1); }
+    @keyframes rulesIn { from{transform:scale(0.82) translateY(20px);opacity:0} to{transform:scale(1) translateY(0);opacity:1} }
+    .rules-header { text-align: center; margin-bottom: 30px; }
+    .rules-emoji { font-size: 52px; display: block; margin-bottom: 10px; }
+    .rules-title { font-size: 28px; font-weight: 900; letter-spacing: -0.5px; background: linear-gradient(135deg, #fff, var(--gold)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .rules-sub { font-size: 13px; color: var(--muted); margin-top: 6px; }
+    .rules-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 28px; }
+    .rule-tile { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 18px 16px; }
+    .rule-tile .rt-icon { font-size: 26px; margin-bottom: 6px; display: block; }
+    .rule-tile .rt-label { font-size: 10px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+    .rule-tile .rt-val { font-size: 15px; font-weight: 700; }
+    .rules-divider { height: 1px; background: var(--border); margin: 22px 0 16px; }
+    .rules-section-h { font-size: 11px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+    .rules-items { display: flex; flex-direction: column; gap: 9px; margin-bottom: 6px; }
+    .rules-item { display: flex; gap: 12px; align-items: flex-start; font-size: 14px; line-height: 1.55; color: rgba(232,237,245,0.8); }
+    .rules-item .ri-dot { width: 24px; height: 24px; border-radius: 50%; background: rgba(212,160,23,0.14); border: 1px solid rgba(212,160,23,0.28); display: flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; margin-top: 1px; }
+    .ctrl-table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+    .ctrl-table tr td { padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 14px; }
+    .ctrl-table tr:last-child td { border-bottom: none; }
+    .ctrl-table .ct-device { color: var(--muted); font-size: 12px; width: 130px; }
+    .ctrl-table .ct-action { font-size: 12px; font-weight: 700; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 3px 10px; display: inline-block; }
+    .rules-close { width: 100%; padding: 15px; margin-top: 26px; background: linear-gradient(135deg, #B32942, #d63558); color: #fff; border: none; border-radius: 12px; font-family: inherit; font-size: 15px; font-weight: 800; cursor: pointer; letter-spacing: 0.3px; transition: all 0.2s; }
+    .rules-close:hover { background: linear-gradient(135deg, #8f2135, #B32942); transform: translateY(-1px); }
+
+    /* ══════════════════════════════════════════
+       TOURNAMENT REGISTRATION — LOCKED STATE
+    ══════════════════════════════════════════ */
+    .tournament-locked { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 36px 28px; text-align: center; }
+    .lock-icon-big { font-size: 52px; display: block; margin-bottom: 14px; animation: lockFloat 3.2s ease-in-out infinite; }
+    @keyframes lockFloat { 0%,100%{transform:translateY(0) rotate(-4deg)} 50%{transform:translateY(-10px) rotate(4deg)} }
+    .lock-title { font-size: 20px; font-weight: 900; margin-bottom: 10px; background: linear-gradient(135deg, var(--gold), #f0c040); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .lock-desc { font-size: 13px; color: var(--muted); line-height: 1.75; max-width: 380px; margin: 0 auto 20px; }
+    .lock-dots { display: flex; gap: 8px; justify-content: center; }
+    .lock-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--gold); opacity: 0.3; }
+    .lock-dot:nth-child(1) { animation: dotPop 1.5s ease-in-out 0s infinite; }
+    .lock-dot:nth-child(2) { animation: dotPop 1.5s ease-in-out 0.25s infinite; }
+    .lock-dot:nth-child(3) { animation: dotPop 1.5s ease-in-out 0.5s infinite; }
+    @keyframes dotPop { 0%,80%,100%{transform:scale(0.8);opacity:0.3} 40%{transform:scale(1.4);opacity:1} }
+
+    /* ══════════════════════════════════════════
+       HOME IMPROVEMENTS
+    ══════════════════════════════════════════ */
+    .home-hero { position: relative; }
+    .home-hero::before { content: ''; position: absolute; inset: -40px -60px; background: radial-gradient(ellipse at center top, rgba(212,160,23,0.07) 0%, transparent 65%); pointer-events: none; }
+    .stat-card { transition: transform 0.2s, border-color 0.2s; overflow: hidden; position: relative; }
+    .stat-card:hover { transform: translateY(-3px); border-color: rgba(212,160,23,0.25); }
+    .panel { transition: border-color 0.2s; }
+    .panel:hover { border-color: rgba(255,255,255,0.12); }
   </style>
 </head>
 <body>
 
-  <!-- ═══════════════════ MAIN MENU SCREEN ═══════════════════ -->
-  <div id="main-screen" class="screen active">
-    <div class="card">
-      <div class="logo-header">
-        <div class="logo-img-wrap">
-          <img src="/assets/Century Logo_White.png" alt="Century" onerror="this.style.display='none'">
-          <div class="logo-divider"></div>
-          <img src="/assets/bfc-logo.png" alt="BFC" onerror="this.style.display='none'" style="height:40px;">
-        </div>
-        <div class="brand">Century Realty × BFC</div>
-        <h1>Mini Football</h1>
-        <div class="sub">Office WiFi Multiplayer</div>
-      </div>
+<!-- ═══ Background Orbs (global animated depth) ═══ -->
+<div class="bg-orb bg-orb-1"></div>
+<div class="bg-orb bg-orb-2"></div>
+<div class="bg-orb bg-orb-3"></div>
 
-      <div id="main-error" class="error-msg"></div>
+<!-- ═══ Live Widget ═══ -->
+<div id="live-widget">
+  <span class="live-dot"></span>
+  <span class="live-count" id="live-num">0</span>
+  <span class="live-label">playing</span>
+</div>
 
-      <!-- ── Name — shared by both create & join ── -->
-      <div class="field-group" style="margin-bottom:16px;">
-        <label>Your Name</label>
-        <input type="text" id="inp-name" maxlength="20" placeholder="Enter your name" autocomplete="off" spellcheck="false">
-      </div>
+<!-- ═══ Nav Bar ═══ -->
+<nav id="main-nav">
+  <div class="nav-brand" onclick="goHome()">
+    <img src="/assets/century-logo.svg" alt="Century" class="logo-century" onerror="this.style.display='none'">
+    <div class="brand-sep"></div>
+    <img src="/assets/bfc-badge.svg" alt="BFC" onerror="this.style.display='none'">
+    <div class="brand-text">Namma FL</div>
+  </div>
+  <div class="nav-links">
+    <button class="nav-btn active" id="nav-home" onclick="goHome()">Home</button>
+    <button class="nav-btn" id="nav-standings" onclick="goScreen('s-standings')">Tournament</button>
+    <button class="nav-btn" id="nav-leaderboard" onclick="goScreen('s-leaderboard')">Leaderboard</button>
+    <button class="nav-btn join-cta" id="nav-join" onclick="goScreen('s-home'); focusJoin()">Join Match</button>
+  </div>
+</nav>
 
-      <!-- ── Two-column: Create | Join ── -->
-      <div class="action-cols">
+<!-- ═══ SPLASH / INTRO SCREEN ═══ -->
+<div id="s-splash" class="screen active">
+  <canvas id="splash-particles"></canvas>
+  <!-- 3D CSS Pitch -->
+  <div class="splash-pitch-wrap">
+    <div class="splash-pitch">
+      <div class="sp-line-h-top"></div>
+      <div class="sp-line-h-bot"></div>
+      <div class="sp-line-v"></div>
+      <div class="sp-circle"></div>
+      <div class="sp-center-dot"></div>
+      <div class="sp-box-l"></div>
+      <div class="sp-box-r"></div>
+      <div class="sp-goal-l"></div>
+      <div class="sp-goal-r"></div>
+    </div>
+    <div class="splash-pitch-glow"></div>
+  </div>
+  <!-- Splash Content -->
+  <div class="splash-content">
+    <div class="splash-collab">Century Real Estate Holdings &nbsp;×&nbsp; BFC Presents</div>
+    <div class="splash-logos">
+      <img src="/assets/century-logo.svg" alt="Century" class="logo-century" onerror="this.style.display='none'">
+      <span class="splash-logo-sep">×</span>
+      <img src="/assets/bfc-badge.svg" alt="BFC" onerror="this.style.display='none'">
+    </div>
+    <div class="splash-title-wrap">
+      <div class="splash-title-shadow"></div>
+      <h1 class="splash-title">Namma FL</h1>
+    </div>
+    <div class="splash-year-tag">Namma Football League &nbsp;·&nbsp; 2025</div>
+    <p class="splash-tagline">The ultimate 2v2 futsal showdown — may the best team lift the trophy</p>
+    <div class="splash-ctas">
+      <button class="btn-enter-arena" onclick="enterArena()">⚽ &nbsp;Enter the Arena</button>
+      <button class="btn-rules-splash" onclick="showRules()">📋 &nbsp;Tournament Rules</button>
+    </div>
+  </div>
+  <div class="splash-scroll">▼ &nbsp; scroll to explore</div>
+</div>
 
-        <div class="action-col">
-          <div class="col-title">⚽ Create Room</div>
-          <div class="field-group">
-            <label>Match Mode</label>
-            <select id="sel-mode">
-              <option value="2">1 vs 1</option>
-              <option value="4" selected>2 vs 2</option>
-              <option value="6">3 vs 3</option>
-            </select>
+<!-- ═══ HOME SCREEN ═══ -->
+<div id="s-home" class="screen">
+  <div class="page">
+    <div class="home-hero">
+      <div class="hero-badge">Century Real Estate × BFC</div>
+      <h1 id="home-title">Namma Football League</h1>
+      <div class="hero-sub" id="home-sub">2v2 Futsal · Round Robin · LAN Multiplayer</div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-num" id="st-teams">0</div><div class="stat-label">Teams</div></div>
+      <div class="stat-card"><div class="stat-num" id="st-matches">0</div><div class="stat-label">Matches Played</div></div>
+      <div class="stat-card"><div class="stat-num" id="st-goals">0</div><div class="stat-label">Total Goals</div></div>
+      <div class="stat-card"><div class="stat-num" id="st-live" style="color:#22c55e">0</div><div class="stat-label">Playing Now</div></div>
+    </div>
+
+    <!-- ── Team Registration ── -->
+    <div class="team-reg-section" id="team-reg-section">
+      <div class="reg-section-label">⚽ Tournament Registration</div>
+
+      <!-- Locked: shown when admin hasn't set up the tournament yet -->
+      <div id="reg-locked-state">
+        <div class="tournament-locked">
+          <span class="lock-icon-big">🏟️</span>
+          <div class="lock-title">Registration Opens Soon</div>
+          <p class="lock-desc">The tournament bracket hasn't been announced yet. Once the admin sets up the tournament, you'll be able to register your team right here!</p>
+          <div class="lock-dots">
+            <div class="lock-dot"></div>
+            <div class="lock-dot"></div>
+            <div class="lock-dot"></div>
           </div>
-          <button class="btn btn-primary" id="btn-create">Create Room</button>
         </div>
+      </div>
 
-        <div class="action-col">
-          <div class="col-title">🔗 Join Room</div>
-          <div class="field-group">
-            <label>Room Code</label>
-            <input type="text" id="inp-code" maxlength="4" placeholder="XXXX" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:8px;text-align:center;font-size:22px;font-weight:800;">
+      <!-- Active: shown when tournament is live -->
+      <div id="reg-active-state" style="display:none">
+
+      <!-- Not yet registered -->
+      <div id="reg-not-reg">
+        <div class="reg-tabs">
+          <button class="reg-tab active" id="tab-create" onclick="switchRegTab('create')">🆕 Create My Team</button>
+          <button class="reg-tab"         id="tab-join"   onclick="switchRegTab('join')">🔗 Join Team</button>
+        </div>
+        <div class="reg-form">
+          <!-- Create panel -->
+          <div id="reg-panel-create">
+            <span class="field-label">Your Name</span>
+            <input class="reg-input" id="reg-cap-name" type="text" maxlength="25" placeholder="Your full name" autocomplete="off">
+            <span class="field-label" style="display:block;margin-bottom:6px">Team Name</span>
+            <input class="reg-input" id="reg-team-name" type="text" maxlength="30" placeholder="e.g. Yellow Knights, Red Devils…" autocomplete="off">
+            <button class="reg-btn" id="reg-create-btn" onclick="doCreateTeam()">Create Team →</button>
+            <div class="reg-err" id="reg-create-err"></div>
           </div>
-          <button class="btn btn-secondary" id="btn-join">Join Room</button>
+          <!-- Join panel -->
+          <div id="reg-panel-join" style="display:none">
+            <span class="field-label">Your Name</span>
+            <input class="reg-input" id="reg-join-name" type="text" maxlength="25" placeholder="Your full name" autocomplete="off">
+            <span class="field-label" style="display:block;margin-bottom:6px">Invite Code (from captain's WhatsApp)</span>
+            <input class="reg-input reg-code-input" id="reg-join-code" type="text" maxlength="4" placeholder="XXXX" autocomplete="off" spellcheck="false">
+            <button class="reg-btn" id="reg-join-btn" onclick="doJoinTeam()">Join Team →</button>
+            <div class="reg-err" id="reg-join-err"></div>
+          </div>
         </div>
-
       </div>
 
-      <div class="controls-hint" style="margin-top:14px;">🖱️ Hold &amp; drag to move &nbsp;·&nbsp; 📱 Touch &amp; drag on mobile</div>
-    </div>
-  </div>
-
-  <!-- ═══════════════════ LOBBY SCREEN ═══════════════════ -->
-  <div id="lobby-screen" class="screen">
-    <div class="card lobby-card">
-      <div class="logo-header">
-        <div class="brand">Century Mini Football</div>
-        <h1 style="font-size:24px;">Waiting Room</h1>
+      <!-- Already registered -->
+      <div id="reg-registered" style="display:none">
+        <div class="my-team-card" id="my-team-card"><!-- filled by JS --></div>
       </div>
 
-      <div class="room-code-box">
-        <div class="label">Room Code — share with teammates</div>
-        <div class="code" id="lobby-code">----</div>
-        <div class="copy-hint" id="copy-code-btn">📋 Click to copy</div>
-      </div>
-
-      <div id="player-slots-grid" class="player-slots"></div>
-
-      <div class="lobby-status">
-        <span class="waiting" id="lobby-status-text">Waiting for players to join…</span>
-      </div>
-
-      <button class="btn btn-secondary" id="btn-back-lobby">← Back to Menu</button>
-    </div>
-  </div>
-
-  <!-- ═══════════════════ GAME SCREEN ═══════════════════ -->
-  <div id="game-screen" class="screen">
-    <div id="hud">
-      <div class="score-block">
-        <span class="team-label" id="team0-label" style="color:#e74c3c">RED</span>
-        <span class="team-score" id="score0" style="color:#e74c3c">0</span>
-      </div>
-      <div class="timer-block">
-        <div class="timer-value" id="timer-display">2:00</div>
-        <div class="timer-label">Time</div>
-      </div>
-      <div class="score-block">
-        <span class="team-score" id="score1" style="color:#3498db">0</span>
-        <span class="team-label" id="team1-label" style="color:#3498db">BLUE</span>
-      </div>
+      </div><!-- end #reg-active-state -->
     </div>
 
-    <div id="canvas-wrap">
-      <canvas id="gameCanvas"></canvas>
-      <div id="goal-banner">
-        <span class="goal-text" id="goal-text">GOAL!</span>
+    <div class="home-panels">
+      <!-- Join panel -->
+      <div class="panel join-panel">
+        <div class="panel-title">Join a Match</div>
+        <span class="field-label">Your Name</span>
+        <input id="inp-name" class="join-name-input" type="text" maxlength="20" placeholder="Enter your name" autocomplete="off" spellcheck="false">
+        <div class="field-sep"></div>
+        <span class="field-label">Room Code</span>
+        <input id="inp-code" class="join-code-input" type="text" maxlength="4" placeholder="XXXX" autocomplete="off" spellcheck="false">
+        <div id="home-err"></div>
+        <button class="join-btn" onclick="doJoin()">Join Match →</button>
+      </div>
+
+      <!-- Recent results panel -->
+      <div class="panel">
+        <div class="panel-title">Recent Results</div>
+        <div class="results-list" id="recent-results">
+          <div class="no-results">No matches played yet</div>
+        </div>
       </div>
     </div>
-    <div class="controls-hint" style="margin-top:6px;">📱 Touch &amp; drag to move &nbsp;·&nbsp; 🖱️ Hold &amp; drag on desktop</div>
   </div>
+</div>
 
-  <!-- ═══════════════════ END SCREEN ═══════════════════ -->
-  <div id="end-screen" class="screen">
-    <div class="card winner-card">
-      <div class="winner-trophy" id="end-trophy">🏆</div>
-      <div class="winner-title" id="end-title">Winner</div>
-      <div class="winner-name" id="end-winner-name"></div>
-      <div class="final-score" id="end-score"></div>
-      <div class="scorers-row">
-        <div class="team-chip" id="end-chip0"></div>
-        <div class="team-chip" id="end-chip1"></div>
+<!-- ═══ STANDINGS SCREEN ═══ -->
+<div id="s-standings" class="screen">
+  <div class="page">
+    <div class="section-title">Tournament Standings</div>
+    <div class="section-sub" id="standings-sub">Round Robin · 16 Teams</div>
+    <div class="standings-grid">
+      <!-- Table -->
+      <div>
+        <div class="panel">
+          <div class="panel-title">Team Rankings</div>
+          <div class="table-wrap">
+            <table class="standings-table">
+              <thead>
+                <tr>
+                  <th>#</th><th>Team</th>
+                  <th title="Played">P</th><th title="Won">W</th><th title="Drawn">D</th><th title="Lost">L</th>
+                  <th title="Goals For">GF</th><th title="Goals Against">GA</th><th title="Goal Difference">GD</th>
+                  <th title="Points">Pts</th>
+                </tr>
+              </thead>
+              <tbody id="standings-tbody"></tbody>
+            </table>
+          </div>
+          <div class="empty-state" id="standings-empty" style="display:none">
+            <div class="e-icon">⚽</div>
+            <div>Tournament not started yet</div>
+          </div>
+        </div>
       </div>
-      <button class="btn btn-primary" id="btn-play-again">▶ Play Again</button>
+      <!-- Schedule -->
+      <div class="panel" style="overflow-y:auto;max-height:70vh;">
+        <div class="panel-title">Match Schedule</div>
+        <div id="schedule-list"></div>
+        <div class="empty-state" id="schedule-empty" style="display:none">
+          <div class="e-icon">📋</div>
+          <div>No schedule generated yet</div>
+        </div>
+      </div>
     </div>
   </div>
+</div>
 
-  <!-- ═══════════════════ COUNTDOWN OVERLAY ═══════════════════ -->
-  <div id="countdown-overlay" class="countdown-overlay">
-    <div class="countdown-num" id="cnt-num">3</div>
-    <div class="countdown-text">Get ready!</div>
+<!-- ═══ LEADERBOARD SCREEN ═══ -->
+<div id="s-leaderboard" class="screen">
+  <div class="page">
+    <div class="section-title">Goal Scorers Leaderboard</div>
+    <div class="section-sub">Cumulative across all tournament matches · Never resets</div>
+    <div id="podium-wrap" class="podium-row" style="display:none"></div>
+    <div style="max-width:700px;margin:0 auto;">
+      <table class="scorer-table" id="scorer-table">
+        <thead>
+          <tr><th>#</th><th>Player</th><th>Team</th><th>Matches</th><th>⚽ Goals</th></tr>
+        </thead>
+        <tbody id="scorer-tbody"></tbody>
+      </table>
+      <div class="empty-state" id="scorer-empty">
+        <div class="e-icon">🏅</div>
+        <div>No goals scored yet. Be the first!</div>
+      </div>
+    </div>
   </div>
+</div>
 
-  <!-- ═══════════════════ DISCONNECT OVERLAY ═══════════════════ -->
-  <div id="dc-overlay">
-    <h2>Connection Lost</h2>
-    <p id="dc-msg">A player disconnected. The game has ended.</p>
-    <button class="btn btn-primary" id="btn-dc-back" style="width:200px">← Back to Menu</button>
+<!-- ═══ LOBBY SCREEN ═══ -->
+<div id="s-lobby" class="screen">
+  <div class="lobby-box">
+    <div class="lobby-top">
+      <div class="lobby-match-tag" id="lobby-match-tag">Waiting Room</div>
+      <div class="lobby-vs" id="lobby-vs">
+        <span class="vs-t0" id="lobby-team0">Red</span>
+        <span class="vs-sep">vs</span>
+        <span class="vs-t1" id="lobby-team1">Blue</span>
+      </div>
+    </div>
+    <div class="code-box">
+      <div class="code-label">Room Code · Share with teammates</div>
+      <div class="code-value" id="lobby-code">----</div>
+      <div class="code-copy" id="lobby-copy-btn">📋 Click to copy</div>
+    </div>
+    <div class="slot-grid" id="slot-grid"></div>
+    <div class="lobby-status"><span class="waiting" id="lobby-status-txt">Waiting for players…</span></div>
+    <button class="btn-secondary" onclick="leaveRoom()">← Leave Room</button>
   </div>
+</div>
 
-  <!-- ═══════════════════ PORTRAIT WARNING ═══════════════════ -->
-  <div id="portrait-overlay">
-    <div class="rotate-icon">📱</div>
-    <h2>Rotate Your Phone</h2>
-    <p>This game is best played in <strong>landscape (horizontal)</strong> mode. Please rotate your device to continue.</p>
+<!-- ═══ GAME SCREEN ═══ -->
+<div id="s-game" class="screen">
+  <div id="hud">
+    <div class="hud-team left" id="hud-t0">
+      <div class="hud-team-color" style="background:var(--red)"></div>
+      <div class="hud-team-info">
+        <div class="hud-team-name" id="hud-name0">Red Team</div>
+        <div class="hud-team-players" id="hud-players0"></div>
+      </div>
+    </div>
+    <div class="hud-center">
+      <span class="hud-score s0" id="hud-score0">0</span>
+      <span class="hud-sep">—</span>
+      <div class="hud-timer-wrap">
+        <span class="hud-timer" id="hud-timer">2:00</span>
+        <span class="hud-timer-label">TIME</span>
+      </div>
+      <span class="hud-sep">—</span>
+      <span class="hud-score s1" id="hud-score1">0</span>
+    </div>
+    <div class="hud-team right" id="hud-t1">
+      <div class="hud-team-info" style="text-align:right">
+        <div class="hud-team-name" id="hud-name1">Blue Team</div>
+        <div class="hud-team-players" id="hud-players1"></div>
+      </div>
+      <div class="hud-team-color" style="background:var(--blue)"></div>
+    </div>
   </div>
+  <div id="canvas-wrap">
+    <canvas id="gameCanvas"></canvas>
+    <div id="goal-banner">
+      <span class="goal-text" id="goal-text">GOAL!</span>
+    </div>
+  </div>
+  <div class="controls-hint">🖱️ Hold &amp; drag to move &nbsp;·&nbsp; 📱 Touch &amp; drag on mobile</div>
+</div>
 
-  <script src="/socket.io/socket.io.js"></script>
-  <script src="/game.js"></script>
+<!-- ═══ END SCREEN ═══ -->
+<div id="s-end" class="screen">
+  <div class="end-box">
+    <div class="end-trophy" id="end-trophy">🏆</div>
+    <div class="end-result-label" id="end-label">Winner</div>
+    <div class="end-team-name" id="end-winner"></div>
+    <div class="end-score" id="end-score"></div>
+    <div class="end-scorers" id="end-scorers"></div>
+    <div class="end-btn-row">
+      <button class="btn-outline" onclick="goHome()">🏠 Home</button>
+      <button class="btn-outline" onclick="goScreen('s-standings')">📊 Standings</button>
+      <button class="btn-primary" onclick="playAgain()">▶ Join Another</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ Countdown ═══ -->
+<div id="countdown-overlay">
+  <div class="cnt-num" id="cnt-num">3</div>
+  <div class="cnt-label">Get ready!</div>
+</div>
+
+<!-- ═══ Disconnect ═══ -->
+<div id="dc-overlay">
+  <h2>Connection Lost</h2>
+  <p id="dc-msg">A player disconnected. The match has ended.</p>
+  <button class="btn-primary" style="width:180px;margin-top:6px" onclick="handleDCBack()">← Back to Home</button>
+</div>
+
+<!-- ═══ Portrait ═══ -->
+<div id="portrait-overlay">
+  <div class="ri">📱</div>
+  <h2>Rotate Your Phone</h2>
+  <p>Play in <strong>landscape (horizontal)</strong> mode.</p>
+</div>
+
+<!-- ═══ RULES MODAL ═══ -->
+<div id="rules-modal" onclick="if(event.target===this)closeRules()">
+  <div class="rules-box">
+    <div class="rules-header">
+      <span class="rules-emoji">⚽</span>
+      <div class="rules-title">Tournament Rules</div>
+      <div class="rules-sub">Namma Football League · Official Rulebook · 2025</div>
+    </div>
+
+    <div class="rules-grid">
+      <div class="rule-tile"><span class="rt-icon">🏆</span><div class="rt-label">Format</div><div class="rt-val">Round Robin</div></div>
+      <div class="rule-tile"><span class="rt-icon">👥</span><div class="rt-label">Team Size</div><div class="rt-val">2v2 Futsal</div></div>
+      <div class="rule-tile"><span class="rt-icon">⏱️</span><div class="rt-label">Match Duration</div><div class="rt-val">2 minutes</div></div>
+      <div class="rule-tile"><span class="rt-icon">🥅</span><div class="rt-label">Win Condition</div><div class="rt-val">Most goals wins</div></div>
+    </div>
+
+    <div class="rules-divider"></div>
+    <div class="rules-section-h">📊 Points System</div>
+    <div class="rules-items">
+      <div class="rules-item"><span class="ri-dot">🥇</span>Win = <strong>3 points.</strong> Plus, top scorer in the team gets personal leaderboard glory!</div>
+      <div class="rules-item"><span class="ri-dot">🤝</span>Draw = <strong>1 point each.</strong> Still better than nothing — fight till the final whistle.</div>
+      <div class="rules-item"><span class="ri-dot">💔</span>Loss = <strong>0 points.</strong> More matches ahead — regroup and come back stronger.</div>
+    </div>
+
+    <div class="rules-divider"></div>
+    <div class="rules-section-h">⚡ Match Rules</div>
+    <div class="rules-items">
+      <div class="rules-item"><span class="ri-dot">🎮</span>Ball follows real momentum physics — sprint into it for a power shot, nudge it gently for precision.</div>
+      <div class="rules-item"><span class="ri-dot">🚪</span>Admin generates a 4-letter room code. All 4 players must join before the match auto-starts.</div>
+      <div class="rules-item"><span class="ri-dot">🔄</span>If a player disconnects mid-match, the match resets. Reconnect and rejoin the room.</div>
+      <div class="rules-item"><span class="ri-dot">📱</span>Works on any device — laptop, phone, or tablet. No app download needed.</div>
+    </div>
+
+    <div class="rules-divider"></div>
+    <div class="rules-section-h">🎮 Controls</div>
+    <table class="ctrl-table">
+      <tr><td class="ct-device">💻 PC / Laptop</td><td><span class="ct-action">Hold & drag</span> — left mouse button to aim and move</td></tr>
+      <tr><td class="ct-device">📱 Mobile / Tablet</td><td><span class="ct-action">Touch & drag</span> — anywhere on the game screen</td></tr>
+      <tr><td class="ct-device">🎯 Power shots</td><td>Build up speed by dragging fast — momentum = kick power</td></tr>
+    </table>
+
+    <div class="rules-divider"></div>
+    <div class="rules-section-h">🌟 Fair Play</div>
+    <div class="rules-items">
+      <div class="rules-item"><span class="ri-dot">✅</span>This is a friendly company competition — respect all players and celebrate great goals!</div>
+      <div class="rules-item"><span class="ri-dot">✅</span>Admin decisions and scores are final. No disputes during live matches.</div>
+      <div class="rules-item"><span class="ri-dot">✅</span>Most importantly — have fun. That's what it's all about. 🎉</div>
+    </div>
+
+    <button class="rules-close" onclick="closeRules()">Got It — Let's Play! ⚽</button>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/game.js"></script>
+<script>
+// ── Splash particle system ──────────────────────────────────────────────────
+(function() {
+  const canvas = document.getElementById('splash-particles');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let W, H, particles = [], rafId, active = true;
+  const COLORS = ['#d4a017','#d4a017','rgba(255,255,255,0.75)','#22c55e','rgba(255,255,255,0.4)','#d4a017'];
+
+  function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+
+  function mkP(init) {
+    return {
+      x: Math.random() * (W || 800),
+      y: init ? Math.random() * (H || 600) : (H || 600) + 10,
+      vx: (Math.random() - 0.5) * 0.45,
+      vy: -(Math.random() * 0.75 + 0.22),
+      r: Math.random() * 2.2 + 0.5,
+      a: init ? (Math.random() * 0.55 + 0.08) : (0.5 + Math.random() * 0.4),
+      da: 0.0007 + Math.random() * 0.001,
+      c: COLORS[Math.floor(Math.random() * COLORS.length)],
+    };
+  }
+
+  function tick() {
+    if (!active) return;
+    rafId = requestAnimationFrame(tick);
+    ctx.clearRect(0, 0, W, H);
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      p.x += p.vx; p.y += p.vy; p.a -= p.da;
+      if (p.y < -10 || p.a <= 0) { particles[i] = mkP(false); continue; }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.a);
+      if (p.r > 1.6) { ctx.shadowBlur = 5; ctx.shadowColor = p.c; }
+      ctx.fillStyle = p.c;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  window.stopSplashParticles = function() { active = false; if (rafId) cancelAnimationFrame(rafId); ctx.clearRect(0, 0, W, H); };
+
+  resize();
+  particles = Array.from({ length: 90 }, (_, i) => mkP(true));
+  tick();
+  window.addEventListener('resize', resize);
+})();
+
+// ── Splash navigation ──────────────────────────────────────────────────────
+function enterArena() {
+  window.stopSplashParticles?.();
+  showScreen('s-home');
+  refreshHome();
+  initRegistrationSection();
+}
+
+// ── Rules modal ────────────────────────────────────────────────────────────
+function showRules() { document.getElementById('rules-modal').classList.add('show'); }
+function closeRules() { document.getElementById('rules-modal').classList.remove('show'); }
+</script>
 </body>
 </html>

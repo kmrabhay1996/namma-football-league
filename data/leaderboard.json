@@ -1,0 +1,11 @@
+{
+  "scorers": [
+    {
+      "name": "Player 1",
+      "teamName": "Red Dragons",
+      "goals": 9,
+      "matches": 1
+    }
+  ],
+  "lastUpdated": "2026-03-13T09:45:04.102Z"
+}

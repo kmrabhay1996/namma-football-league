@@ -1,0 +1,50 @@
+{
+  "teams": [
+    {
+      "code": "XX38",
+      "name": "Malyali Tigers",
+      "jerseys": [
+        1,
+        2
+      ],
+      "players": [
+        {
+          "id": "MIQ7IWG1",
+          "name": "Abhay",
+          "role": "captain",
+          "jersey": 1,
+          "joinedAt": "2026-03-12T08:56:21.741Z"
+        },
+        {
+          "id": "7A2XR5LM",
+          "name": "Rohit",
+          "role": "member",
+          "jersey": 2,
+          "joinedAt": "2026-03-12T08:58:49.590Z"
+        }
+      ],
+      "status": "complete",
+      "createdAt": "2026-03-12T08:56:21.741Z"
+    },
+    {
+      "code": "QP74",
+      "name": "Bengaluru Dalals",
+      "jerseys": [
+        3,
+        4
+      ],
+      "players": [
+        {
+          "id": "K1JD6JHN",
+          "name": "Abhay",
+          "role": "captain",
+          "jersey": 3,
+          "joinedAt": "2026-03-13T09:58:37.276Z"
+        }
+      ],
+      "status": "forming",
+      "createdAt": "2026-03-13T09:58:37.276Z"
+    }
+  ],
+  "nextJersey": 5
+}
