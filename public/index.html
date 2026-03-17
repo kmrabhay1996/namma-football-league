@@ -145,13 +145,13 @@
       font-size: 11px; font-weight: 800; letter-spacing: 2px;
       text-transform: uppercase; color: var(--muted); margin-bottom: 18px;
     }
-    /* Join panel */
-    .join-panel .join-name-input,
-    .join-panel .join-code-input {
+    /* Join / Create panel inputs */
+    .join-name-input,
+    .join-code-input {
       width: 100%; background: rgba(255,255,255,0.05);
       border: 1.5px solid var(--border); border-radius: 10px;
       color: var(--text); font-family: inherit; font-size: 15px;
-      padding: 13px 16px; outline: none;
+      padding: 13px 16px; outline: none; display: block;
       transition: border-color 0.2s; -webkit-appearance: none;
     }
     .join-panel .join-code-input {
@@ -159,21 +159,20 @@
       text-align: center; text-transform: uppercase; margin-top: 12px;
     }
     .join-panel .join-code-input::placeholder { font-size: 13px; letter-spacing: 1px; }
-    .join-panel input:focus { border-color: var(--primary); }
-    .join-panel .join-btn {
+    .join-name-input:focus, .join-code-input:focus { border-color: var(--primary); }
+    .join-btn {
       width: 100%; margin-top: 14px; padding: 15px;
       background: var(--primary); color: #fff; border: none;
       border-radius: 10px; font-family: inherit; font-size: 16px; font-weight: 800;
       cursor: pointer; transition: background 0.15s, transform 0.1s;
       letter-spacing: 0.3px;
     }
-    .join-panel .join-btn:hover { background: #8f2135; }
-    .join-panel .join-btn:active { transform: scale(0.98); }
-    .join-panel .field-label {
+    .join-btn:hover { background: #8f2135; }
+    .join-btn:active { transform: scale(0.98); }
+    .field-label {
       font-size: 10px; font-weight: 700; letter-spacing: 1.5px;
       text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 6px;
     }
-    .join-panel .field-label + * { margin-top: 0; }
     .field-sep { height: 1px; background: var(--border); margin: 16px 0; }
     /* Recent results */
     .results-list { display: flex; flex-direction: column; gap: 8px; }
@@ -485,7 +484,9 @@
     @keyframes rotateHint { 0%,100%{transform:rotate(0)} 40%,60%{transform:rotate(90deg)} }
     #portrait-overlay h2 { font-size: 20px; font-weight: 800; color: var(--gold); }
     #portrait-overlay p  { font-size: 13px; color: var(--muted); max-width: 250px; }
-    @media (max-width: 680px) and (orientation: portrait) { #portrait-overlay { display: flex; } }
+    /* Portrait overlay only shows when game is active (body.game-active) */
+    body.game-active #portrait-overlay { display: flex; }
+    @media (min-width: 681px) { body.game-active #portrait-overlay { display: none; } }
 
     /* ── Team Registration ── */
     .team-reg-section { margin-bottom: 24px; }
@@ -953,7 +954,7 @@
         <span class="field-label">Your Name</span>
         <input id="inp-create-name" class="join-name-input" type="text" maxlength="20" placeholder="Enter your name" autocomplete="off" spellcheck="false">
         <div id="create-err" class="home-err" style="display:none"></div>
-        <button class="join-btn" style="margin-top:18px" onclick="doCreate()">Create Room →</button>
+        <button class="join-btn" onclick="doCreate()">Create Room →</button>
       </div>
 
       <!-- JOIN ROOM card -->

@@ -18,12 +18,14 @@ function showScreen(id) {
   const isNav = NAV_SCREENS.includes(id);
   document.getElementById('main-nav').style.display = isNav ? 'flex' : 'none';
   document.getElementById('live-widget').style.display = ['s-game', 's-splash'].includes(id) ? 'none' : 'flex';
-  // FAB: hide during game/splash/lobby, show on home + tournament screens
+  // FAB: hide during game/splash/lobby
   const fab = document.getElementById('tournament-fab');
   if (fab) {
     const hideFab = ['s-game', 's-splash', 's-lobby'].includes(id);
     fab.classList.toggle('fab-hidden', hideFab);
   }
+  // Portrait overlay: only relevant during game
+  document.body.classList.toggle('game-active', id === 's-game');
   // Nav active state
   document.querySelectorAll('.nav-btn[id^="nav-"]').forEach(b => b.classList.remove('active'));
   const navMap = { 's-home': 'nav-home', 's-standings': 'nav-standings' };
