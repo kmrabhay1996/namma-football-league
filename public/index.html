@@ -733,6 +733,131 @@
     .stat-card:hover { transform: translateY(-3px); border-color: rgba(212,160,23,0.25); }
     .panel { transition: border-color 0.2s; }
     .panel:hover { border-color: rgba(255,255,255,0.12); }
+
+    /* ── Create panel desc ── */
+    .panel-desc { font-size: 13px; color: var(--muted); margin-bottom: 18px; line-height: 1.5; }
+
+    /* ── home-err shared style ── */
+    .home-err {
+      background: rgba(179,41,66,0.12); border: 1px solid rgba(179,41,66,0.35);
+      border-radius: 8px; color: #B32942; font-size: 13px; padding: 10px 14px;
+      margin-top: 10px;
+    }
+
+    /* ══════════════════════════════════════════
+       TOURNAMENT HUB TABS
+    ══════════════════════════════════════════ */
+    .t-hub-header {
+      display: flex; align-items: center; gap: 16px; margin-bottom: 20px;
+    }
+    .t-back-btn {
+      background: rgba(255,255,255,0.07); border: 1px solid var(--border);
+      color: var(--muted); font-family: inherit; font-size: 13px; font-weight: 600;
+      padding: 8px 16px; border-radius: 8px; cursor: pointer; transition: background 0.15s;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .t-back-btn:hover { background: rgba(255,255,255,0.12); color: var(--text); }
+    .t-tabs {
+      display: flex; gap: 4px; background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border); border-radius: 12px; padding: 4px;
+      margin-bottom: 24px;
+    }
+    .t-tab {
+      flex: 1; padding: 10px 14px; background: none; border: none;
+      color: var(--muted); font-family: inherit; font-size: 13px; font-weight: 700;
+      border-radius: 9px; cursor: pointer; transition: all 0.15s; letter-spacing: 0.3px;
+    }
+    .t-tab.active { background: var(--card); color: var(--text); box-shadow: 0 1px 6px rgba(0,0,0,0.25); }
+    .t-tab:hover:not(.active) { background: rgba(255,255,255,0.05); color: var(--text); }
+
+    /* ══════════════════════════════════════════
+       TOURNAMENT FAB (floating button)
+    ══════════════════════════════════════════ */
+    #tournament-fab {
+      position: fixed; bottom: 22px; right: 22px; z-index: 998;
+      display: flex; align-items: center; gap: 8px;
+      background: linear-gradient(135deg, var(--gold), #e8a800);
+      color: #000; border: none; border-radius: 50px;
+      padding: 13px 22px; font-family: inherit; font-size: 14px; font-weight: 800;
+      cursor: pointer; letter-spacing: 0.3px;
+      box-shadow: 0 4px 20px rgba(212,160,23,0.45), 0 2px 8px rgba(0,0,0,0.3);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    #tournament-fab:hover { transform: translateY(-3px); box-shadow: 0 8px 30px rgba(212,160,23,0.6); }
+    #tournament-fab:active { transform: scale(0.96); }
+    #tournament-fab.fab-hidden { display: none !important; }
+
+    /* ══════════════════════════════════════════
+       MOBILE RESPONSIVE
+    ══════════════════════════════════════════ */
+    @media (max-width: 640px) {
+      /* Nav */
+      #main-nav { padding: 0 12px; height: 50px; }
+      #main-nav .nav-brand img { height: 22px; }
+      #main-nav .brand-text { font-size: 12px; }
+      #main-nav .brand-sep { display: none; }
+      .nav-btn { font-size: 11px; padding: 6px 9px; }
+      .nav-btn.join-cta { padding: 6px 12px; }
+      #live-widget { top: 8px; right: 10px; font-size: 11px; padding: 5px 10px 5px 8px; }
+
+      /* Home screen */
+      .page { padding: 18px 14px 80px; }
+      .home-hero { padding: 22px 0 18px; }
+      .home-hero h1 { font-size: clamp(26px, 7vw, 38px); letter-spacing: -0.5px; }
+      .home-hero .hero-sub { font-size: 12px; }
+      .home-hero .hero-badge { font-size: 10px; padding: 4px 12px; }
+      .stats-row { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+      .stat-card { padding: 14px 12px; }
+      .stat-card .stat-num { font-size: 26px; }
+      .stat-card .stat-label { font-size: 10px; }
+      .home-panels { grid-template-columns: 1fr; gap: 14px; }
+      .join-panel .join-code-input { font-size: 18px; letter-spacing: 5px; }
+
+      /* FAB */
+      #tournament-fab { bottom: 16px; right: 14px; padding: 11px 18px; font-size: 13px; }
+      #tournament-fab .fab-label { display: none; }
+
+      /* Tournament hub */
+      .t-hub-header { margin-bottom: 14px; }
+      .t-back-btn { font-size: 12px; padding: 7px 12px; }
+      .t-tabs { gap: 3px; padding: 3px; }
+      .t-tab { font-size: 11px; padding: 9px 8px; }
+      .standings-grid { grid-template-columns: 1fr; }
+      .table-wrap { overflow-x: auto; }
+      table.standings-table { font-size: 11px; }
+      table.standings-table th, table.standings-table td { padding: 7px 6px; }
+
+      /* Lobby */
+      .lobby-box { padding: 22px 18px; width: 96vw; }
+      .code-box .code-value { font-size: 36px; letter-spacing: 8px; }
+      .slot-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+
+      /* End screen */
+      .end-box { padding: 24px 18px; }
+      .end-score { font-size: 38px; }
+      .end-btn-row { flex-direction: column; gap: 8px; }
+
+      /* Splash */
+      .splash-content { padding-bottom: 160px; }
+      .splash-ctas { flex-direction: column; gap: 10px; align-items: stretch; }
+      .btn-enter-arena, .btn-rules-splash { padding: 16px 24px; font-size: 15px; }
+
+      /* Rules modal */
+      .rules-box { padding: 24px 20px; }
+      .rules-grid { grid-template-columns: 1fr; }
+
+      /* Leaderboard */
+      .podium-block { width: 90px; }
+      .podium-name { font-size: 12px; }
+
+      /* Sections */
+      .section-title { font-size: 18px; }
+    }
+
+    @media (max-width: 380px) {
+      .t-tab { font-size: 10px; padding: 8px 5px; }
+      .stat-card .stat-num { font-size: 22px; }
+    }
   </style>
 </head>
 <body>
@@ -759,9 +884,8 @@
   </div>
   <div class="nav-links">
     <button class="nav-btn active" id="nav-home" onclick="goHome()">Home</button>
-    <button class="nav-btn" id="nav-standings" onclick="goScreen('s-standings')">Tournament</button>
-    <button class="nav-btn" id="nav-leaderboard" onclick="goScreen('s-leaderboard')">Leaderboard</button>
-    <button class="nav-btn join-cta" id="nav-join" onclick="goScreen('s-home'); focusJoin()">Join Match</button>
+    <button class="nav-btn" id="nav-standings" onclick="openTournament('standings')">Tournament</button>
+    <button class="nav-btn" id="nav-leaderboard" onclick="openTournament('leaderboard')">Leaderboard</button>
   </div>
 </nav>
 
@@ -811,159 +935,184 @@
     <div class="home-hero">
       <div class="hero-badge">Century Real Estate × BFC</div>
       <h1 id="home-title">Namma Football League</h1>
-      <div class="hero-sub" id="home-sub">2v2 Futsal · Round Robin · LAN Multiplayer</div>
+      <div class="hero-sub" id="home-sub">2v2 Futsal · Play with Friends · Free Play + Tournament</div>
     </div>
 
     <div class="stats-row">
       <div class="stat-card"><div class="stat-num" id="st-teams">0</div><div class="stat-label">Teams</div></div>
-      <div class="stat-card"><div class="stat-num" id="st-matches">0</div><div class="stat-label">Matches Played</div></div>
-      <div class="stat-card"><div class="stat-num" id="st-goals">0</div><div class="stat-label">Total Goals</div></div>
+      <div class="stat-card"><div class="stat-num" id="st-matches">0</div><div class="stat-label">Matches</div></div>
+      <div class="stat-card"><div class="stat-num" id="st-goals">0</div><div class="stat-label">Goals</div></div>
       <div class="stat-card"><div class="stat-num" id="st-live" style="color:#22c55e">0</div><div class="stat-label">Playing Now</div></div>
     </div>
 
-    <!-- ── Team Registration ── -->
-    <div class="team-reg-section" id="team-reg-section">
-      <div class="reg-section-label">⚽ Tournament Registration</div>
-
-      <!-- Locked: shown when admin hasn't set up the tournament yet -->
-      <div id="reg-locked-state">
-        <div class="tournament-locked">
-          <span class="lock-icon-big">🏟️</span>
-          <div class="lock-title">Registration Opens Soon</div>
-          <p class="lock-desc">The tournament bracket hasn't been announced yet. Once the admin sets up the tournament, you'll be able to register your team right here!</p>
-          <div class="lock-dots">
-            <div class="lock-dot"></div>
-            <div class="lock-dot"></div>
-            <div class="lock-dot"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Active: shown when tournament is live -->
-      <div id="reg-active-state" style="display:none">
-
-      <!-- Not yet registered -->
-      <div id="reg-not-reg">
-        <div class="reg-tabs">
-          <button class="reg-tab active" id="tab-create" onclick="switchRegTab('create')">🆕 Create My Team</button>
-          <button class="reg-tab"         id="tab-join"   onclick="switchRegTab('join')">🔗 Join Team</button>
-        </div>
-        <div class="reg-form">
-          <!-- Create panel -->
-          <div id="reg-panel-create">
-            <span class="field-label">Your Name</span>
-            <input class="reg-input" id="reg-cap-name" type="text" maxlength="25" placeholder="Your full name" autocomplete="off">
-            <span class="field-label" style="display:block;margin-bottom:6px">Team Name</span>
-            <input class="reg-input" id="reg-team-name" type="text" maxlength="30" placeholder="e.g. Yellow Knights, Red Devils…" autocomplete="off">
-            <button class="reg-btn" id="reg-create-btn" onclick="doCreateTeam()">Create Team →</button>
-            <div class="reg-err" id="reg-create-err"></div>
-          </div>
-          <!-- Join panel -->
-          <div id="reg-panel-join" style="display:none">
-            <span class="field-label">Your Name</span>
-            <input class="reg-input" id="reg-join-name" type="text" maxlength="25" placeholder="Your full name" autocomplete="off">
-            <span class="field-label" style="display:block;margin-bottom:6px">Invite Code (from captain's WhatsApp)</span>
-            <input class="reg-input reg-code-input" id="reg-join-code" type="text" maxlength="4" placeholder="XXXX" autocomplete="off" spellcheck="false">
-            <button class="reg-btn" id="reg-join-btn" onclick="doJoinTeam()">Join Team →</button>
-            <div class="reg-err" id="reg-join-err"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Already registered -->
-      <div id="reg-registered" style="display:none">
-        <div class="my-team-card" id="my-team-card"><!-- filled by JS --></div>
-      </div>
-
-      </div><!-- end #reg-active-state -->
-    </div>
-
     <div class="home-panels">
-      <!-- Join panel -->
+      <!-- CREATE ROOM card -->
+      <div class="panel create-panel">
+        <div class="panel-title">⚽ Create a Room</div>
+        <p class="panel-desc">Start a game — get a code — share with 3 friends</p>
+        <span class="field-label">Your Name</span>
+        <input id="inp-create-name" class="join-name-input" type="text" maxlength="20" placeholder="Enter your name" autocomplete="off" spellcheck="false">
+        <div id="create-err" class="home-err" style="display:none"></div>
+        <button class="join-btn" style="margin-top:18px" onclick="doCreate()">Create Room →</button>
+      </div>
+
+      <!-- JOIN ROOM card -->
       <div class="panel join-panel">
-        <div class="panel-title">Join a Match</div>
+        <div class="panel-title">🔗 Join a Room</div>
+        <p class="panel-desc">Got a code from your teammate?</p>
         <span class="field-label">Your Name</span>
         <input id="inp-name" class="join-name-input" type="text" maxlength="20" placeholder="Enter your name" autocomplete="off" spellcheck="false">
         <div class="field-sep"></div>
         <span class="field-label">Room Code</span>
         <input id="inp-code" class="join-code-input" type="text" maxlength="4" placeholder="XXXX" autocomplete="off" spellcheck="false">
-        <div id="home-err"></div>
-        <button class="join-btn" onclick="doJoin()">Join Match →</button>
+        <div id="home-err" class="home-err" style="display:none"></div>
+        <button class="join-btn" onclick="doJoin()">Join Room →</button>
       </div>
+    </div>
 
-      <!-- Recent results panel -->
-      <div class="panel">
-        <div class="panel-title">Recent Results</div>
-        <div class="results-list" id="recent-results">
-          <div class="no-results">No matches played yet</div>
+    <!-- Hidden elements kept for tournament registration JS (rendered by initRegistrationSection) -->
+    <div style="display:none">
+      <div id="reg-locked-state"></div>
+      <div id="reg-active-state">
+        <div id="reg-not-reg">
+          <input class="reg-input" id="reg-cap-name" type="text" maxlength="25" placeholder="Your full name" autocomplete="off">
+          <input class="reg-input" id="reg-team-name" type="text" maxlength="30" autocomplete="off">
+          <button id="reg-create-btn" onclick="doCreateTeam()"></button>
+          <div id="reg-create-err"></div>
+          <input class="reg-input" id="reg-join-name" type="text" maxlength="25" autocomplete="off">
+          <input class="reg-input reg-code-input" id="reg-join-code" type="text" maxlength="4" autocomplete="off" spellcheck="false">
+          <button id="reg-join-btn" onclick="doJoinTeam()"></button>
+          <div id="reg-join-err"></div>
+        </div>
+        <div id="reg-registered" style="display:none">
+          <div class="my-team-card" id="my-team-card"></div>
         </div>
       </div>
     </div>
   </div>
 </div>
 
-<!-- ═══ STANDINGS SCREEN ═══ -->
+<!-- ═══ TOURNAMENT HUB (standings / register / leaderboard) ═══ -->
 <div id="s-standings" class="screen">
   <div class="page">
-    <div class="section-title">Tournament Standings</div>
-    <div class="section-sub" id="standings-sub">Round Robin · 16 Teams</div>
-    <div class="standings-grid">
-      <!-- Table -->
-      <div>
-        <div class="panel">
-          <div class="panel-title">Team Rankings</div>
-          <div class="table-wrap">
-            <table class="standings-table">
-              <thead>
-                <tr>
-                  <th>#</th><th>Team</th>
-                  <th title="Played">P</th><th title="Won">W</th><th title="Drawn">D</th><th title="Lost">L</th>
-                  <th title="Goals For">GF</th><th title="Goals Against">GA</th><th title="Goal Difference">GD</th>
-                  <th title="Points">Pts</th>
-                </tr>
-              </thead>
-              <tbody id="standings-tbody"></tbody>
-            </table>
-          </div>
-          <div class="empty-state" id="standings-empty" style="display:none">
-            <div class="e-icon">⚽</div>
-            <div>Tournament not started yet</div>
+    <!-- Header row -->
+    <div class="t-hub-header">
+      <button class="t-back-btn" onclick="goHome()">← Game</button>
+      <div class="section-title" style="margin:0">🏆 Tournament</div>
+    </div>
+
+    <!-- Tab bar -->
+    <div class="t-tabs">
+      <button class="t-tab active" id="tt-register"   onclick="switchTTab('register')">📝 Register</button>
+      <button class="t-tab"        id="tt-standings"  onclick="switchTTab('standings')">📊 Standings</button>
+      <button class="t-tab"        id="tt-leaderboard" onclick="switchTTab('leaderboard')">🏅 Top Scorers</button>
+    </div>
+
+    <!-- REGISTER TAB -->
+    <div id="t-register">
+      <div class="team-reg-section" id="team-reg-section">
+        <!-- Locked state -->
+        <div id="reg-locked-state-t">
+          <div class="tournament-locked">
+            <span class="lock-icon-big">🏟️</span>
+            <div class="lock-title">Registration Opens Soon</div>
+            <p class="lock-desc">The tournament bracket hasn't been announced yet. Once the admin sets up the tournament, you'll be able to register your team right here!</p>
+            <div class="lock-dots">
+              <div class="lock-dot"></div><div class="lock-dot"></div><div class="lock-dot"></div>
+            </div>
           </div>
         </div>
-      </div>
-      <!-- Schedule -->
-      <div class="panel" style="overflow-y:auto;max-height:70vh;">
-        <div class="panel-title">Match Schedule</div>
-        <div id="schedule-list"></div>
-        <div class="empty-state" id="schedule-empty" style="display:none">
-          <div class="e-icon">📋</div>
-          <div>No schedule generated yet</div>
+        <!-- Active state -->
+        <div id="reg-active-state-t" style="display:none">
+          <div id="reg-not-reg-t">
+            <div class="reg-tabs">
+              <button class="reg-tab active" id="tab-create-t" onclick="switchRegTab('create')">🆕 Create My Team</button>
+              <button class="reg-tab"        id="tab-join-t"   onclick="switchRegTab('join')">🔗 Join Team</button>
+            </div>
+            <div class="reg-form">
+              <div id="reg-panel-create-t">
+                <span class="field-label">Your Name</span>
+                <input class="reg-input" id="reg-cap-name-t" type="text" maxlength="25" placeholder="Your full name" autocomplete="off">
+                <span class="field-label" style="display:block;margin-bottom:6px">Team Name</span>
+                <input class="reg-input" id="reg-team-name-t" type="text" maxlength="30" placeholder="e.g. Yellow Knights, Red Devils…" autocomplete="off">
+                <button class="reg-btn" id="reg-create-btn-t" onclick="doCreateTeamT()">Create Team →</button>
+                <div class="reg-err" id="reg-create-err-t"></div>
+              </div>
+              <div id="reg-panel-join-t" style="display:none">
+                <span class="field-label">Your Name</span>
+                <input class="reg-input" id="reg-join-name-t" type="text" maxlength="25" placeholder="Your full name" autocomplete="off">
+                <span class="field-label" style="display:block;margin-bottom:6px">Invite Code</span>
+                <input class="reg-input reg-code-input" id="reg-join-code-t" type="text" maxlength="4" placeholder="XXXX" autocomplete="off" spellcheck="false">
+                <button class="reg-btn" id="reg-join-btn-t" onclick="doJoinTeamT()">Join Team →</button>
+                <div class="reg-err" id="reg-join-err-t"></div>
+              </div>
+            </div>
+          </div>
+          <div id="reg-registered-t" style="display:none">
+            <div class="my-team-card" id="my-team-card-t"></div>
+          </div>
         </div>
       </div>
     </div>
+
+    <!-- STANDINGS TAB -->
+    <div id="t-standings" style="display:none">
+      <div class="section-sub" id="standings-sub">Round Robin · 16 Teams</div>
+      <div class="standings-grid">
+        <div>
+          <div class="panel">
+            <div class="panel-title">Team Rankings</div>
+            <div class="table-wrap">
+              <table class="standings-table">
+                <thead>
+                  <tr>
+                    <th>#</th><th>Team</th>
+                    <th title="Played">P</th><th title="Won">W</th><th title="Drawn">D</th><th title="Lost">L</th>
+                    <th title="Goals For">GF</th><th title="Goals Against">GA</th><th title="Goal Difference">GD</th>
+                    <th title="Points">Pts</th>
+                  </tr>
+                </thead>
+                <tbody id="standings-tbody"></tbody>
+              </table>
+            </div>
+            <div class="empty-state" id="standings-empty" style="display:none">
+              <div class="e-icon">⚽</div><div>Tournament not started yet</div>
+            </div>
+          </div>
+        </div>
+        <div class="panel" style="overflow-y:auto;max-height:65vh;">
+          <div class="panel-title">Match Schedule</div>
+          <div id="schedule-list"></div>
+          <div class="empty-state" id="schedule-empty" style="display:none">
+            <div class="e-icon">📋</div><div>No schedule generated yet</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEADERBOARD TAB -->
+    <div id="t-leaderboard" style="display:none">
+      <div class="section-sub">Cumulative across all matches · Never resets</div>
+      <div id="podium-wrap" class="podium-row" style="display:none"></div>
+      <div style="max-width:700px;margin:0 auto;">
+        <table class="scorer-table" id="scorer-table">
+          <thead>
+            <tr><th>#</th><th>Player</th><th>Team</th><th>Matches</th><th>⚽ Goals</th></tr>
+          </thead>
+          <tbody id="scorer-tbody"></tbody>
+        </table>
+        <div class="empty-state" id="scorer-empty">
+          <div class="e-icon">🏅</div>
+          <div>No goals scored yet. Be the first!</div>
+        </div>
+      </div>
+    </div>
+
   </div>
 </div>
 
-<!-- ═══ LEADERBOARD SCREEN ═══ -->
-<div id="s-leaderboard" class="screen">
-  <div class="page">
-    <div class="section-title">Goal Scorers Leaderboard</div>
-    <div class="section-sub">Cumulative across all tournament matches · Never resets</div>
-    <div id="podium-wrap" class="podium-row" style="display:none"></div>
-    <div style="max-width:700px;margin:0 auto;">
-      <table class="scorer-table" id="scorer-table">
-        <thead>
-          <tr><th>#</th><th>Player</th><th>Team</th><th>Matches</th><th>⚽ Goals</th></tr>
-        </thead>
-        <tbody id="scorer-tbody"></tbody>
-      </table>
-      <div class="empty-state" id="scorer-empty">
-        <div class="e-icon">🏅</div>
-        <div>No goals scored yet. Be the first!</div>
-      </div>
-    </div>
-  </div>
-</div>
+<!-- Keep s-leaderboard as alias that redirects to tournament hub leaderboard tab -->
+<div id="s-leaderboard" class="screen" style="display:none"></div>
 
 <!-- ═══ LOBBY SCREEN ═══ -->
 <div id="s-lobby" class="screen">
@@ -1052,6 +1201,11 @@
   <p id="dc-msg">A player disconnected. The match has ended.</p>
   <button class="btn-primary" style="width:180px;margin-top:6px" onclick="handleDCBack()">← Back to Home</button>
 </div>
+
+<!-- ═══ Tournament FAB ═══ -->
+<button id="tournament-fab" onclick="openTournament('register')">
+  🏆 <span class="fab-label">Tournament</span>
+</button>
 
 <!-- ═══ Portrait ═══ -->
 <div id="portrait-overlay">
@@ -1169,7 +1323,6 @@ function enterArena() {
   window.stopSplashParticles?.();
   showScreen('s-home');
   refreshHome();
-  initRegistrationSection();
 }
 
 // ── Rules modal ────────────────────────────────────────────────────────────

@@ -10,7 +10,7 @@ const PR = 20, BR = 12;
 const JERSEY_NUMS = [[7, 9], [1, 3]]; // 2v2: 2 players per team
 
 // ─── Screen system ────────────────────────────────────────────────────────────
-const NAV_SCREENS = ['s-home', 's-standings', 's-leaderboard'];
+const NAV_SCREENS = ['s-home', 's-standings'];
 
 function showScreen(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -18,17 +18,40 @@ function showScreen(id) {
   const isNav = NAV_SCREENS.includes(id);
   document.getElementById('main-nav').style.display = isNav ? 'flex' : 'none';
   document.getElementById('live-widget').style.display = ['s-game', 's-splash'].includes(id) ? 'none' : 'flex';
+  // FAB: hide during game/splash/lobby, show on home + tournament screens
+  const fab = document.getElementById('tournament-fab');
+  if (fab) {
+    const hideFab = ['s-game', 's-splash', 's-lobby'].includes(id);
+    fab.classList.toggle('fab-hidden', hideFab);
+  }
   // Nav active state
   document.querySelectorAll('.nav-btn[id^="nav-"]').forEach(b => b.classList.remove('active'));
-  const navMap = { 's-home': 'nav-home', 's-standings': 'nav-standings', 's-leaderboard': 'nav-leaderboard' };
+  const navMap = { 's-home': 'nav-home', 's-standings': 'nav-standings' };
   if (navMap[id]) document.getElementById(navMap[id])?.classList.add('active');
+}
+
+// ── Tournament hub helpers ────────────────────────────────────────────────────
+function openTournament(tab) {
+  showScreen('s-standings');
+  switchTTab(tab || 'standings');
+  renderStandings(lastTournamentData);
+  renderLeaderboard(lastLeaderboard);
+  initRegistrationSectionT();
+}
+function switchTTab(tab) {
+  ['register','standings','leaderboard'].forEach(t => {
+    const content = document.getElementById('t-' + t);
+    const btn     = document.getElementById('tt-' + t);
+    if (content) content.style.display = (t === tab) ? '' : 'none';
+    if (btn) btn.classList.toggle('active', t === tab);
+  });
 }
 
 function goHome() { showScreen('s-home'); refreshHome(); }
 function goScreen(id) {
+  if (id === 's-leaderboard') { openTournament('leaderboard'); return; }
   showScreen(id);
-  if (id === 's-standings')   renderStandings(lastTournamentData);
-  if (id === 's-leaderboard') renderLeaderboard(lastLeaderboard);
+  if (id === 's-standings') { renderStandings(lastTournamentData); renderLeaderboard(lastLeaderboard); initRegistrationSectionT(); }
 }
 function focusJoin() { setTimeout(() => document.getElementById('inp-code')?.focus(), 80); }
 
@@ -1010,6 +1033,19 @@ function showEndScreen(state) {
 }
 
 // ─── Actions ──────────────────────────────────────────────────────────────────
+function doCreate() {
+  const profile = loadProfile();
+  const name = document.getElementById('inp-create-name').value.trim() || profile?.name || '';
+  if (!name) return showCreateErr('Please enter your name.');
+  if (!socket || !socket.connected) initSocket();
+  socket.emit('create_room', { name, jersey: profile?.jersey ?? null });
+}
+function showCreateErr(msg) {
+  const el = document.getElementById('create-err');
+  if (!el) return;
+  el.textContent = msg; el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, 4000);
+}
 function doJoin() {
   const profile = loadProfile();
   const name = document.getElementById('inp-name').value.trim() || profile?.name || '';
@@ -1038,8 +1074,9 @@ function handleDCBack() {
 }
 function showHomeErr(msg) {
   const el = document.getElementById('home-err');
-  el.textContent = msg; el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), 4000);
+  if (!el) return;
+  el.textContent = msg; el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, 4000);
 }
 
 // ─── Input listeners ──────────────────────────────────────────────────────────
@@ -1158,11 +1195,14 @@ async function getServerConfig() {
 
 // ─── Registration section ─────────────────────────────────────────────────────
 function switchRegTab(tab) {
+  // Works on tournament panel (-t IDs)
   const isCreate = tab === 'create';
-  document.getElementById('tab-create').classList.toggle('active', isCreate);
-  document.getElementById('tab-join').classList.toggle('active', !isCreate);
-  document.getElementById('reg-panel-create').style.display = isCreate ? '' : 'none';
-  document.getElementById('reg-panel-join').style.display   = isCreate ? 'none' : '';
+  document.getElementById('tab-create-t')?.classList.toggle('active', isCreate);
+  document.getElementById('tab-join-t')?.classList.toggle('active', !isCreate);
+  const cp = document.getElementById('reg-panel-create-t');
+  const jp = document.getElementById('reg-panel-join-t');
+  if (cp) cp.style.display = isCreate ? '' : 'none';
+  if (jp) jp.style.display = isCreate ? 'none' : '';
 }
 
 async function renderRegSection(profile) {
@@ -1302,9 +1342,115 @@ function initRegistrationSection() {
   renderRegSection(profile);
 }
 
+// ─── Tournament panel registration ────────────────────────────────────────────
+function initRegistrationSectionT() {
+  fetch('/api/state').then(r => r.json()).then(data => {
+    const open = data.tournament?.status === 'active';
+    const lockedEl = document.getElementById('reg-locked-state-t');
+    const activeEl = document.getElementById('reg-active-state-t');
+    if (lockedEl) lockedEl.style.display = open ? 'none' : 'block';
+    if (activeEl) activeEl.style.display = open ? 'block' : 'none';
+    if (open) renderRegSectionT(loadProfile());
+  }).catch(() => {});
+}
+
+async function renderRegSectionT(profile) {
+  const notReg  = document.getElementById('reg-not-reg-t');
+  const regDone = document.getElementById('reg-registered-t');
+  const card    = document.getElementById('my-team-card-t');
+  if (!notReg) return;
+  if (!profile) { notReg.style.display = ''; regDone.style.display = 'none'; return; }
+  notReg.style.display = 'none'; regDone.style.display = '';
+  let teamData = null;
+  try { teamData = await (await fetch('/api/register/team/' + profile.teamCode)).json(); } catch {}
+  const isComplete = teamData?.status === 'complete';
+  const teammate   = teamData?.players?.find(p => p.role !== profile.role) || null;
+  const cfg        = await getServerConfig();
+  const inviteUrl  = `${cfg.serverUrl}/?join=${profile.teamCode}`;
+  const waText     = encodeURIComponent(`Join my team *${profile.teamName}* 🏆 for Namma Football League!\nTap here to join: ${inviteUrl}`);
+  const waUrl      = `https://wa.me/?text=${waText}`;
+  const roleLabel  = profile.role === 'captain' ? '⭐ Captain' : 'Player 2';
+  card.innerHTML = `
+    <div class="jersey-badge"><div class="j-num">#${profile.jersey}</div><div class="j-lbl">Jersey</div></div>
+    <div class="my-team-info">
+      <div class="my-team-name">${profile.teamName}</div>
+      <div class="my-team-player">${profile.name} · ${roleLabel}</div>
+      <div class="team-status-row">
+        <div class="status-pip ${isComplete ? 'green' : 'amber'}"></div>
+        <span style="color:${isComplete ? '#22c55e' : '#f59e0b'}">${isComplete ? 'Team Ready ✓' : 'Waiting for teammate…'}</span>
+      </div>
+      ${teammate ? `<div class="mate-slot"><div class="mate-dot joined"></div><b>${teammate.name}</b>&nbsp;· Jersey #${teammate.jersey}</div>`
+                 : (!isComplete ? `<div class="mate-slot"><div class="mate-dot waiting"></div><span style="color:var(--muted)">Teammate slot open — share invite</span></div>` : '')}
+    </div>
+    <div class="my-team-actions">
+      ${!isComplete && profile.role === 'captain' ? `
+        <div class="reg-invite-box">
+          <div class="reg-invite-label">Invite Code</div>
+          <div class="reg-invite-code">${profile.teamCode}</div>
+        </div>
+        <a href="${waUrl}" class="wa-btn" target="_blank">📲 Invite via WhatsApp</a>` : ''}
+      <button class="clear-reg" onclick="clearRegT()">Change registration</button>
+    </div>`;
+}
+
+function clearRegT() {
+  if (!confirm('Clear your registration? You can re-register anytime.')) return;
+  clearProfile();
+  renderRegSectionT(null);
+}
+
+async function doCreateTeamT() {
+  const name  = document.getElementById('reg-cap-name-t').value.trim();
+  const tname = document.getElementById('reg-team-name-t').value.trim();
+  const errEl = document.getElementById('reg-create-err-t');
+  const btn   = document.getElementById('reg-create-btn-t');
+  errEl.classList.remove('show');
+  if (!name)  { errEl.textContent = 'Enter your name.';   errEl.classList.add('show'); return; }
+  if (!tname) { errEl.textContent = 'Enter a team name.'; errEl.classList.add('show'); return; }
+  btn.disabled = true; btn.textContent = 'Creating…';
+  try {
+    const r = await fetch('/api/register/team', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ captainName: name, teamName: tname }),
+    });
+    const d = await r.json();
+    if (!r.ok) { errEl.textContent = d.error || 'Error'; errEl.classList.add('show'); return; }
+    const profile = { playerId: d.playerId, name, teamCode: d.teamCode, teamName: d.teamName, jersey: d.jersey, role: 'captain' };
+    saveProfile(profile);
+    renderRegSectionT(profile);
+  } catch { errEl.textContent = 'Connection error.'; errEl.classList.add('show'); }
+  finally   { btn.disabled = false; btn.textContent = 'Create Team →'; }
+}
+
+async function doJoinTeamT() {
+  const name  = document.getElementById('reg-join-name-t').value.trim();
+  const code  = document.getElementById('reg-join-code-t').value.trim().toUpperCase();
+  const errEl = document.getElementById('reg-join-err-t');
+  const btn   = document.getElementById('reg-join-btn-t');
+  errEl.classList.remove('show');
+  if (!name)            { errEl.textContent = 'Enter your name.';              errEl.classList.add('show'); return; }
+  if (code.length !== 4){ errEl.textContent = 'Enter the 4-letter invite code.'; errEl.classList.add('show'); return; }
+  btn.disabled = true; btn.textContent = 'Joining…';
+  try {
+    const r = await fetch('/api/register/join', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ playerName: name, teamCode: code }),
+    });
+    const d = await r.json();
+    if (!r.ok) { errEl.textContent = d.error || 'Error'; errEl.classList.add('show'); return; }
+    const profile = { playerId: d.playerId, name, teamCode: d.teamCode, teamName: d.teamName, jersey: d.jersey, role: 'member' };
+    saveProfile(profile);
+    renderRegSectionT(profile);
+  } catch { errEl.textContent = 'Connection error.'; errEl.classList.add('show'); }
+  finally   { btn.disabled = false; btn.textContent = 'Join Team →'; }
+}
+
 // Input sanitization for registration code fields
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('reg-join-code')?.addEventListener('input', function() {
+    this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  });
+  document.getElementById('reg-join-code-t')?.addEventListener('input', function() {
     this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
   });
 });

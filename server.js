@@ -544,6 +544,25 @@ io.on('connection', socket => {
   // Send current state to new connection
   socket.emit('live_count', { count: activePlayers() });
 
+  socket.on('create_room', ({ name, jersey }) => {
+    const code   = genCode();
+    const room   = makeRoom(code, null, ['Red', 'Blue']);
+    rooms[code]  = room;
+    const sp     = SPAWNS[0];
+    const player = {
+      id: socket.id, name: String(name).slice(0, 20),
+      team: 0, teamSlot: 0, color: TEAM_COLORS[0], slotIdx: 0, goals: 0,
+      jersey: (Number.isInteger(jersey) && jersey >= 1 && jersey <= 99) ? jersey : null,
+      x: sp.x, y: sp.y, px: sp.x, py: sp.y, tx: sp.x, ty: sp.y,
+      angle: 0, held: false,
+    };
+    room.players.push(player);
+    socket.join(code); socket.data.room = code; socket.data.idx = 0;
+    socket.emit('joined', { code, idx: 0, team: 0, teamSlot: 0, color: player.color, myId: socket.id, teamNames: room.teamNames, isTournament: false });
+    emitLobby(room);
+    broadcastCount();
+  });
+
   socket.on('join', ({ name, code, jersey }) => {
     const key  = (code || '').trim().toUpperCase();
     const room = rooms[key];
